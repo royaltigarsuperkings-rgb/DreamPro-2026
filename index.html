@@ -960,6 +960,14 @@ body:has(#floatingMenuOptions[style*="block"]) #bottomNav button.nav-more { back
 .mcol > button i, .msub > button i { font-size: 21px; width: 26px; text-align: center; }
 .mcol-h { width: min(250px, 78vw); text-align: left !important; align-self: flex-end !important; }
 .floating-menu-options.sub5 .msub { justify-items: end; }
+/* ===== v-lock: one-tap lock button beside the clock (Main Admin) + Entry Block ===== */
+#clkLockBtn { position: absolute; right: 6px; top: 50%; margin-top: -27px; width: 92px; height: 54px; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 0 2px; background: #2e7d32; color: #fff; border: 2px solid #fff; border-radius: 10px; font-size: 14px; font-weight: 900; line-height: 1.15; cursor: pointer; white-space: nowrap; }
+#clkLockBtn small { font-size: 10px; font-weight: 900; }
+.clock-strip.has-lock { padding-left: 4px; padding-right: 102px; }
+.clock-strip.has-lock #clkTime { font-size: clamp(18px, 6.4vw, 30px); letter-spacing: 0; white-space: nowrap; }
+.clock-strip.has-lock #clkDate { font-size: clamp(10px, 3.6vw, 17px); letter-spacing: 0; }
+.entry-blk-note { display: none; background: #b71c1c; color: #fff; border-radius: 8px; padding: 9px; margin-bottom: 8px; text-align: center; font-size: 14px; font-weight: 900; }
+#pasteText:disabled { opacity: .5; }
 </style>
 </head>
 <body>
@@ -992,7 +1000,7 @@ body:has(#floatingMenuOptions[style*="block"]) #bottomNav button.nav-more { back
     <button onclick="logout()">Logout 🚪</button>
 </div>
 
-<div class="clock-strip"><div id="clkTime">00:00:00 AM</div><div id="clkDate">--</div></div>
+<div class="clock-strip" id="clockStrip"><div id="clkTime">00:00:00 AM</div><div id="clkDate">--</div><button type="button" id="clkLockBtn" onclick="tapLock()"></button></div>
 
 <div class="main-container">
 
@@ -1003,7 +1011,6 @@ body:has(#floatingMenuOptions[style*="block"]) #bottomNav button.nav-more { back
             <span id="shiftWrap">Shift: <select id="shiftSelect" onchange="onShiftChange()"></select></span>
             <button class="save-btn" id="saveEntryBtn" onclick="saveEntry()">💾 Save Entry</button>
             <span class="lock-label" id="lockStatusLabel"></span>
-            <button class="lock-toggle" id="lockToggleBtn" style="display:none;" onclick="toggleLock()"></button>
             <span id="scopeWrap" style="display:none;">View: <select id="scopeSelect" onchange="onScopeChange()"></select></span>
         </div>
     </div>
@@ -1011,6 +1018,7 @@ body:has(#floatingMenuOptions[style*="block"]) #bottomNav button.nav-more { back
     <!-- 1. HOME: ENTRY INPUT -->
     <div id="panelEntry" class="screen-panel active">
         <div id="entryInputBlock">
+            <div class="entry-blk-note" id="entryBlockNote">⛔ Entry blocked by the Main Admin. You can view the lists, but cannot enter numbers.</div>
             <div class="top-row">
                 <div class="tab-bar">
                     <button class="tab-btn active t1" id="tab1" onclick="switchTab(1)">1D</button>
@@ -1244,11 +1252,22 @@ body:has(#floatingMenuOptions[style*="block"]) #bottomNav button.nav-more { back
         </div>
 
         <div class="admin-row">
+            <div class="admin-section-title" style="color:#ffd54f;">Lock Time Setting</div>
+            <select id="ltDate" class="admin-select"></select>
+            <select id="ltShift" class="admin-select"></select>
+            <input type="time" id="ltTime" class="admin-input">
+            <button class="admin-btn" style="background:#c62828;" onclick="saveLockTimeAction()">🔒 Save Lock Time</button>
+            <div id="ltList"></div>
+            <div class="note">The shift locks by itself at this time, on that date only. The time must be the normal lock time or earlier.</div>
+        </div>
+
+        <div class="admin-row">
             <div class="admin-section-title" style="color:#ff5252;">Block / Unblock User</div>
             <select id="blockTarget" class="admin-select" onchange="onBlockTargetChange()"></select>
             <div class="note" id="blockStatus"></div>
-            <button class="admin-btn" id="blockBtn" style="background:#b71c1c;" onclick="toggleBlockAction()">🚫 Block User</button>
-            <div class="note">A blocked user cannot type numbers or save entries (the app logs him out at once). Old entries, results and settlement stay. Tap again to Unblock.</div>
+            <button class="admin-btn" id="entryBlockBtn" style="background:#ef6c00;" onclick="toggleEntryBlockAction()">⛔ Entry Block</button>
+            <button class="admin-btn" id="blockBtn" style="background:#b71c1c;" onclick="toggleBlockAction()">🚫 Full Block</button>
+            <div class="note"><b>Entry Block:</b> the user can log in and see Entry List, Winners and Results, but cannot type, paste, use voice or photo, save or delete entries.<br><b>Full Block:</b> the user is logged out at once and cannot log in.<br>Old entries, results and settlement stay. Tap the Unblock button any time to remove the block.</div>
         </div>
         </div>
     </div>
@@ -1515,7 +1534,7 @@ function passHash(u, p) { return sha256(unescape(encodeURIComponent(u + ":" + p)
 
 // ---------- FIREBASE DATA LAYER ----------
 // Everything below is shared live between all devices through Firestore.
-function freshDb() { return { users: [], entries: [], results: {}, lockOv: {}, closed: {}, limits: {}, nlims: {}, nlclosed: {}, nlsh: {}, presence: {} }; }
+function freshDb() { return { users: [], entries: [], results: {}, lockOv: {}, lockTimes: {}, closed: {}, limits: {}, nlims: {}, nlclosed: {}, nlsh: {}, presence: {} }; }
 let db = freshDb();
 let unsubs = [], ruleWarned = false, refreshTimer = null, lastRateTarget = "";
 function fsCol(n) { return FB.collection(FB.fs, n); }
@@ -1576,13 +1595,14 @@ function startListeners(isRetry) {
         const r = {}; snap.docs.forEach(d => { const x = d.data(); r[x.date + "|" + x.shift] = x; }); db.results = r; scheduleRefresh();
     }, lerr("results")));
     unsubs.push(FB.onSnapshot(FB.query(fsCol("locks"), FB.where("date", ">=", t)), snap => {
-        const r = {}, cl = {}, nl = {}, ncl = {}, nsh = {}; let lim = {};
+        const r = {}, cl = {}, nl = {}, ncl = {}, nsh = {}, lt = {}; let lim = {};
         snap.docs.forEach(d => { const x = d.data();
             if (x.kind === "numclosed") cl[loadKey(x.date, x.shift, x.box, x.number)] = { auto: !!x.auto };      // v100: closed numbers live in the existing "locks" collection
+            else if (x.kind === "locktime") { if (shiftObj(x.sh)) lt[x.date + "|" + x.sh] = x.min; }
             else if (x.kind === "numlimits") lim = x;
             else if (x.kind === "numlimit") { nl[x.type + "_" + x.number] = x.lim || 0; nsh[x.type + "_" + x.number] = Array.isArray(x.sh) ? x.sh : []; if (x.closed) ncl[x.type + "_" + x.number] = true; }
             else r[x.date + "|" + x.shift] = x.state; });
-        db.lockOv = r; db.closed = cl; db.limits = lim; db.nlims = nl; db.nlclosed = ncl; db.nlsh = nsh; scheduleRefresh();
+        db.lockOv = r; db.lockTimes = lt; db.closed = cl; db.limits = lim; db.nlims = nl; db.nlclosed = ncl; db.nlsh = nsh; scheduleRefresh();
     }, lerr("locks")));
     // v104: who is online - listened to ONLY while Team Activity / Dashboard is open (see syncPresenceListener)
     syncPresenceListener();
@@ -1914,6 +1934,7 @@ function logout() {
     stopListeners();
     db = freshDb(); dayCache = {};
     currentUser = ""; currentRole = ""; roleK = "sub"; pending = [];
+    showLockButton(false);
     $("loginScreen").style.display = "flex";
     document.body.classList.remove("onhome");
     $("username").value = "";
@@ -1977,7 +1998,7 @@ function navigateTo(id, mode, fromPop) {
     $("infoBar").style.display = showInfo ? "block" : "none";
     $("dateChips").style.display = id === "panelEntry" ? "none" : "flex";      // Home: no Today/Tomorrow chips
     $("shiftWrap").style.display = ""; $("shiftWrap").style.visibility = id === "panelSettlement" ? "hidden" : "visible";
-    $("lockToggleBtn").style.display = (roleK === "main" && showInfo && id !== "panelSettlement" && id !== "panelBonus") ? "" : "none";
+    showLockButton(roleK === "main");
     $("scopeWrap").style.display = (isPriv() && ["panelList", "panelWinners", "panelSettlement"].includes(id)) ? "" : "none";
     $("backBtn").style.display = id === homePanel() ? "none" : "inline-block";
     if (id === "panelSearch") prepSearchPanel(mode);
@@ -2044,7 +2065,7 @@ function visibleUsers() {
 function scopeUsers() { return selScope === "__ALL__" ? visibleUsers() : [selScope]; }
 function roleTag(u) {
     const r = db.users.find(x => x.username === u);
-    return ((r && roleKey(r.role) === "mainsub") ? " · MAIN SUB" : "") + ((r && r.blocked) ? " · 🚫 BLOCKED" : "");
+    return ((r && roleKey(r.role) === "mainsub") ? " · MAIN SUB" : "") + ((r && r.blocked) ? " · 🚫 BLOCKED" : (r && r.entryBlocked) ? " · ⛔ ENTRY BLOCKED" : "");
 }
 function fillScope(sel, cur) {
     let html = `<option value="__ALL__">${roleK === "main" ? "All Users" : "All (My Team)"}</option>`;
@@ -2063,8 +2084,7 @@ function naturalLocked(dateKey, shiftCode) {
     const t = todayKey();
     if (dateKey > t) return false;
     if (dateKey < t) return true;
-    const sh = shiftObj(shiftCode);
-    return istMins() >= sh.lock;
+    return istMins() >= lockMin(dateKey, shiftCode);
 }
 // Lock state for ordinary users, including the Main Admin's manual override.
 function ruleLocked(dateKey, shiftCode) {
@@ -2082,18 +2102,87 @@ function entryTarget(shiftCode) {
     if (pub) { const nt = addDays(t, 1); return { date: nt, locked: db.lockOv[nt + "|" + shiftCode] === "locked" }; }
     return { date: t, locked: ov === "open" ? false : naturalLocked(t, shiftCode) };
 }
-function toggleLock() {
+// Main Admin: one button beside the clock. Tap -> OK -> lock / unlock. Nothing changes without OK.
+// Entries / Winners / Prizes: the selected shift and date. Other pages: today's next shift by lock time.
+function lockButtonTarget() {
+    if (["panelList", "panelWinners", "panelResult"].includes(curPanel) && shiftObj(curShift())) return { date: selDate, shift: curShift() };
+    const t = todayKey(), mins = istMins();
+    const left = SHIFTS.filter(s => mins < lockMin(t, s.code)).sort((a, b) => lockMin(t, a.code) - lockMin(t, b.code));
+    return { date: t, shift: (left[0] || SHIFTS[SHIFTS.length - 1]).code };
+}
+function tapLock() {
     if (roleK !== "main") return;
-    const shift = curShift(), key = selDate + "|" + shift;
-    const want = !ruleLocked(selDate, shift);
-    const id = dayDocId(selDate, shift);
+    const x = lockButtonTarget(), want = !ruleLocked(x.date, x.shift);
+    if (!confirm(shiftObj(x.shift).label + " · " + showDate(x.date) + "\n\n" + (want ? "LOCK" : "UNLOCK") + " this shift for ALL users?")) return;
+    setLock(x.date, x.shift, want);
+}
+let lockBtnSig = "";
+function renderLockButton() {
+    const x = lockButtonTarget(), l = ruleLocked(x.date, x.shift), sig = x.date + x.shift + l;
+    if (sig === lockBtnSig) return;
+    lockBtnSig = sig;
+    const b = $("clkLockBtn");
+    b.innerHTML = "<span>" + (l ? "🔒 Locked" : "🔓 Open") + "</span><small>" + esc(shiftObj(x.shift).label) + "</small><small>" + showDate(x.date).slice(0, 5) + "</small>";
+    b.style.background = l ? "#c62828" : "#2e7d32";
+}
+// ---------- Lock Time Setting (one date, one shift). Stored in the existing "locks" collection. ----------
+function lockMin(date, shift) {
+    const v = (db.lockTimes || {})[date + "|" + shift], n = shiftObj(shift).lock;
+    return typeof v === "number" ? Math.min(v, n) : n;
+}
+function clockText(m) { return (Math.floor(m / 60) % 12 || 12) + ":" + pad(m % 60) + " " + (m >= 720 ? "PM" : "AM"); }
+function renderLockTimes() {
+    if (roleK !== "main") return;
+    const t = todayKey(), names = ["Today", "Tomorrow", "Day After"];
+    fillSelect($("ltDate"), [0, 1, 2].map(i => { const k = addDays(t, i); return { v: k, t: names[i] + " · " + showDate(k) }; }), true);
+    fillSelect($("ltShift"), SHIFTS.map(s => ({ v: s.code, t: s.label + "  (normal " + clockText(s.lock) + ")" })), true);
+    const keys = Object.keys(db.lockTimes || {}).filter(k => k.split("|")[0] >= t).sort();
+    $("ltList").innerHTML = keys.map(k => { const p = k.split("|"); return `<div class="ld-row"><span>${esc(shiftObj(p[1]).label)} → ${clockText(db.lockTimes[k])}<small>${showDate(p[0])}</small></span><button type="button" class="pend-del" onclick="removeLockTime('${p[0]}','${p[1]}')">Remove</button></div>`; }).join("");
+}
+function saveLockTimeAction() {
+    if (roleK !== "main") return;
+    if (timeGuard()) return;
+    const date = $("ltDate").value, shift = $("ltShift").value, v = $("ltTime").value;
+    if (!date || !shiftObj(shift) || !/^\d\d:\d\d/.test(v)) { alert("Choose the date, shift and time."); return; }
+    const min = Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5)), normal = shiftObj(shift).lock, key = date + "|" + shift;
+    if (min > normal) { alert("The time must be " + clockText(normal) + " or earlier for this shift. (Check AM / PM.)"); return; }
+    if (date === todayKey() && min <= istMins()) { alert("This time has already passed today. To lock now, use the button beside the clock."); return; }
+    if (db.lockOv[key] === "locked") { alert("This shift is already locked. Unlock it first."); return; }
+    if (!confirm(shiftObj(shift).label + " · " + showDate(date) + "\n\nLock automatically at " + clockText(min) + " ?")) return;
+    if (db.lockOv[key] === "open") { delete db.lockOv[key]; FB.deleteDoc(fsDoc("locks", dayDocId(date, shift))).catch(fbErr); }      // an old "open" mark would cancel the timer
+    if (!db.lockTimes) db.lockTimes = {};
+    const before = db.lockTimes[key];
+    db.lockTimes[key] = min;
+    // "shift" is deliberately not a shift code, so older app versions ignore this record
+    FB.setDoc(fsDoc("locks", "lt_" + dayDocId(date, shift)), { kind: "locktime", date: date, shift: "TIME", sh: shift, min: min })
+        .then(() => toast("Lock time saved: " + clockText(min)))
+        .catch(e => { if (before === undefined) delete db.lockTimes[key]; else db.lockTimes[key] = before; fbErr(e); alert("The lock time could NOT be saved. Check the connection and try again."); refreshAll(); });
+    audit("Lock time set", shiftObj(shift).label + " · " + showDate(date) + " · " + clockText(min));
+    refreshAll();
+}
+function removeLockTime(date, shift) {
+    if (roleK !== "main") return;
+    if (!confirm("Remove the lock time of " + shiftObj(shift).label + " · " + showDate(date) + " ?\nThe normal time " + clockText(shiftObj(shift).lock) + " will apply.")) return;
+    delete db.lockTimes[date + "|" + shift];
+    FB.deleteDoc(fsDoc("locks", "lt_" + dayDocId(date, shift))).catch(fbErr);
+    audit("Lock time removed", shiftObj(shift).label + " · " + showDate(date));
+    refreshAll();
+}
+function setLock(date, shift, want) {
+    if (roleK !== "main") return;
+    const key = date + "|" + shift, id = dayDocId(date, shift);
     // Locking ALWAYS stores an explicit "locked" mark in Firebase (even after the natural lock time), so it also holds
     // against a user whose phone clock was set back. Unlocking while the time rule says "open" just removes the mark.
-    if (!want && !naturalLocked(selDate, shift)) { delete db.lockOv[key]; FB.deleteDoc(fsDoc("locks", id)).catch(fbErr); }
-    else { db.lockOv[key] = want ? "locked" : "open"; FB.setDoc(fsDoc("locks", id), { date: selDate, shift: shift, state: db.lockOv[key] }).catch(fbErr); }
-    toast(shiftObj(shift).label + " · " + showDate(selDate).slice(0, 5) + " → " + (want ? "LOCKED" : "OPEN") + " for all users");
-    audit(want ? "Shift locked" : "Shift unlocked", shiftObj(shift).label + " · " + showDate(selDate));
+    if (!want && !naturalLocked(date, shift)) { delete db.lockOv[key]; FB.deleteDoc(fsDoc("locks", id)).catch(fbErr); }
+    else { db.lockOv[key] = want ? "locked" : "open"; FB.setDoc(fsDoc("locks", id), { date: date, shift: shift, state: db.lockOv[key] }).catch(fbErr); }
+    toast(shiftObj(shift).label + " · " + showDate(date).slice(0, 5) + " → " + (want ? "LOCKED" : "OPEN") + " for all users");
+    audit(want ? "Shift locked" : "Shift unlocked", shiftObj(shift).label + " · " + showDate(date));
     refreshAll();
+}
+function showLockButton(on) {
+    $("clkLockBtn").style.display = on ? "flex" : "none";
+    $("clockStrip").classList.toggle("has-lock", on);
+    lockBtnSig = "";
 }
 function toast(msg) {
     const old = document.getElementById("toastBox"); if (old) old.remove();
@@ -2104,22 +2193,23 @@ function toast(msg) {
 function updateLockLabels() {
     if (!currentUser) return;
     const shift = curShift();
-    if (shift === "ALL") { $("lockToggleBtn").style.display = "none"; return; }
-    if (roleK === "main") {
-        const l = ruleLocked(selDate, shift), b = $("lockToggleBtn");
-        b.style.display = ["panelEntry", "panelList", "panelWinners", "panelResult"].includes(curPanel) ? "" : "none";
-        b.innerText = (l ? "🔒 Locked " : "🔓 Open ") + showDate(selDate).slice(0, 5) + " · tap to " + (l ? "Unlock" : "Lock");
-        b.style.background = l ? "#c62828" : "#2e7d32";
-        return;
-    }
+    if (roleK === "main") { renderLockButton(); return; }
+    if (shift === "ALL") return;
     const tg = entryTarget(shift);
     const rel = tg.date === todayKey() ? "Today" : "Tomorrow";
     const el = $("lockStatusLabel");
-    el.innerHTML = (tg.locked ? "🔒 Locked" : "🔓 Open") + "<small>" + rel + " " + showDate(tg.date).slice(0, 5) + "</small>";
-    el.style.color = tg.locked ? "#ff1744" : "#69f0ae";
-    $("saveEntryBtn").disabled = (tg.locked && !pending.length) || isMeBlocked();
-    const blk = isMeBlocked(), dis = tg.locked || blk;
-    document.querySelectorAll("#inputFields input, #inputFields .all-btn, #okBtn, #pasteBtn, #voiceBtn, #photoBtn, #pasteOk").forEach(i => { if (i.disabled !== dis) i.disabled = dis; });
+    const eb = isEntryBlocked();
+    el.innerHTML = (eb ? "⛔ Blocked" : tg.locked ? "🔒 Locked" : "🔓 Open") + "<small>" + rel + " " + showDate(tg.date).slice(0, 5) + "</small>";
+    el.style.color = (eb || tg.locked) ? "#ff1744" : "#69f0ae";
+    const blk = isMeBlocked() || eb, dis = tg.locked || blk;
+    $("saveEntryBtn").disabled = (tg.locked && !pending.length) || blk;
+    $("entryBlockNote").style.display = eb ? "block" : "none";
+    if (eb) {      // stop anything already open: mic, paste box, a focused number box
+        if (voiceOn) stopVoice();
+        if ($("pasteBox").style.display !== "none") $("pasteBox").style.display = "none";
+        const a = document.activeElement; if (a && a.closest && a.closest("#entryInputBlock")) a.blur();
+    }
+    document.querySelectorAll("#inputFields input, #inputFields .all-btn, #okBtn, #pasteBtn, #voiceBtn, #photoBtn, #pasteOk, #pasteText, #sameSplit").forEach(i => { if (i.disabled !== dis) i.disabled = dis; });
 }
 // Delete permissions: Main Admin = everything, always.
 // Main Sub Admin = own + team, Sub Admin = own. They can delete only while that draw is still open:
@@ -2130,7 +2220,7 @@ function canDeleteEntry(e) {
     const mine = e.user === currentUser;
     if (!mine) return { show: false, enabled: false };
     const r = db.results[e.date + "|" + e.shift];
-    return { show: true, enabled: !(r && r.published) && !ruleLocked(e.date, e.shift) };
+    return { show: true, enabled: !isEntryBlocked() && !(r && r.published) && !ruleLocked(e.date, e.shift) };
 }
 
 function rateOf(u) {
@@ -2205,6 +2295,7 @@ function onKey(ev, el) {
 }
 // ALL: copies the first box's number and count into every other box of this tab. Each box can still be edited or cleared afterwards.
 function fillAll() {
+    if (blockGuard()) return;
     const cfg = TABS[currentTab], fs = cfg.fields;
     const full = f => $("in_" + f.id).value.trim().length === cfg.digits;
     // source box: the box the person typed in last (if its number is complete), otherwise the first box with a complete number
@@ -2538,6 +2629,7 @@ function numericVoice(raw) {
     return lines;
 }
 function addVoiceText(raw) {
+    if (isEntryBlocked()) return;
     const nv = numericVoice(raw);
     const r = nv ? { text: nv, unknown: [] } : voiceToText(raw);
     if (r.text) appendToPasteBox(r.text);
@@ -2547,6 +2639,7 @@ function micMsg(m) { stopVoice(); $("pasteBox").style.display = "block"; $("voic
 function toggleVoice() {
     if (roleK === "main") return;
     if (voiceOn) { stopVoice(); return; }
+    if (blockGuard()) return;
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (entryTarget(curShift()).locked) { alert("Shift is locked. It opens again after the result is published."); return; }
     // The browser's own voice needs an https link. When the app is opened as a file (or the browser has no voice), use the phone keyboard's mic instead.
@@ -2596,6 +2689,7 @@ function toggleVoice() {
 // Fallback voice: opens the box and the phone keyboard; the person taps the mic on the keyboard and speaks.
 function keyboardVoice(prefix) {
     stopVoice();
+    if (isEntryBlocked()) return;
     $("pasteBox").style.display = "block";
     $("voiceStat").innerText = (prefix || "") + "🎤 Tap the mic on your keyboard and speak. Then tap ✔ OK.";
     const ta = $("pasteText");
@@ -2610,6 +2704,7 @@ function stopVoice() {
 // Photo / screenshot: text is read in the phone (Tesseract.js, needs internet the first time), cleaned a little and put in the paste box.
 function photoNow() {
     if (roleK === "main") return;
+    if (blockGuard()) return;
     if (entryTarget(curShift()).locked) { alert("Shift is locked. It opens again after the result is published."); return; }
     $("photoInput").value = "";
     $("photoInput").click();
@@ -2685,6 +2780,7 @@ function photoPrep(file) {
 async function photoPicked(inp) {
     const files = Array.from(inp.files || []);
     if (!files.length) return;
+    if (blockGuard()) { inp.value = ""; return; }
     $("pasteBox").style.display = "block";
     const st = $("voiceStat");
     st.innerText = "📷 Loading the photo reader…";
@@ -2714,6 +2810,7 @@ async function photoPicked(inp) {
         const k = best.k, all = (k.text ? k.text + "\n" : "") + k.unclear.join("\n");
         if (!all.trim()) { st.innerText = "📷 No entries found in the photo" + (k.skipped ? " (" + k.skipped + " other lines skipped)." : "."); }
         else {
+            if (isEntryBlocked()) return;      // blocked while the photo was being read
             appendToPasteBox(all.replace(/\n$/, ""));
             const nOk = k.text ? k.text.split("\n").length : 0;
             st.innerText = "📷 " + pre + nOk + " lines read" + (k.unclear.length ? ", " + k.unclear.length + " lines NOT clear (they are at the end of the box, please correct them)" : "") + (k.skipped ? ", " + k.skipped + " other lines (time, date, names...) skipped" : "") + ". Handwriting can be misread: compare with the photo, correct, then tap ✔ OK.";
@@ -2794,6 +2891,7 @@ function retryBad(r) {
 }
 function openPaste() {
     if (roleK === "main") return;
+    if (blockGuard()) return;
     $("pasteBox").style.display = "block";
     $("pasteText").focus();
 }
@@ -2801,6 +2899,7 @@ function openPaste() {
 // If the browser does not allow reading the clipboard, the paste box opens instead.
 async function pasteNow() {
     if (roleK === "main") return;
+    if (blockGuard()) return;
     let t = "";
     try { t = await navigator.clipboard.readText(); }
     catch (e) { openPaste(); toast("Clipboard not allowed here. Long-press and paste in the box, then tap OK."); return; }
@@ -3091,6 +3190,7 @@ function deleteEntry(id) {
     if (!e) return;
     const c = canDeleteEntry(e);
     if (!c.show) { alert("You cannot delete this entry."); return; }
+    if (blockGuard()) return;
     if (!c.enabled) { alert("Locked. Entries cannot be deleted after the shift time."); return; }
     if (!confirm("Delete this entry?")) return;
     bumpLoad(e, -e.count);
@@ -4287,6 +4387,7 @@ function setLimitState(which, want) {
 }
 function renderAdmin() {
     renderLimits();
+    renderLockTimes();
     const isMain = roleK === "main";
     $("commSection").style.display = isMain ? "block" : "none";
     $("addUserSection").style.display = isMain ? "block" : "none";
@@ -4297,7 +4398,7 @@ function renderAdmin() {
     fillSelect($("newUserParent"), [{ v: "none", t: "None (Direct Root)" }].concat(nonMain.map(u => ({ v: u, t: u.toUpperCase() }))), true);
     const pwdUsers = isMain ? nonMain : descendants(currentUser);
     fillSelect($("pwdTargetUser"), pwdUsers.map(u => ({ v: u, t: u.toUpperCase() + ((db.users.find(x => x.username === u) || {}).uid ? "" : "  ⚠ not activated") })), true);
-    fillSelect($("blockTarget"), nonMain.map(u => { const x = db.users.find(y => y.username === u); return { v: u, t: (x && x.blocked ? "🚫 " : "") + u.toUpperCase() + (x && roleKey(x.role) === "mainsub" ? " (Main Sub Admin)" : "") + (x && x.blocked ? " · BLOCKED" : "") }; }), true);
+    fillSelect($("blockTarget"), nonMain.map(u => { const x = db.users.find(y => y.username === u); return { v: u, t: (x && x.blocked ? "🚫 " : x && x.entryBlocked ? "⛔ " : "") + u.toUpperCase() + (x && roleKey(x.role) === "mainsub" ? " (Main Sub Admin)" : "") + (x && x.blocked ? " · FULL BLOCK" : x && x.entryBlocked ? " · ENTRY BLOCK" : "") }; }), true);
     onBlockTargetChange();
 }
 function onRateTargetChange() {
@@ -4349,29 +4450,44 @@ function isMeBlocked() {
     const me = db.users.find(x => x.username === currentUser);
     return !!(me && me.blocked);
 }
+// Entry Block: the user stays logged in and can view everything he could before, but cannot enter, save or delete numbers.
+function isEntryBlocked() {
+    if (roleK === "main" || !currentUser) return false;
+    const me = db.users.find(x => x.username === currentUser);
+    return !!(me && me.entryBlocked);
+}
 let blockShown = false;
 function blockGuard() {
-    if (!isMeBlocked()) return false;
+    if (!isMeBlocked() && !isEntryBlocked()) return false;
     alert("You are blocked by the Main Admin. You cannot enter numbers.");
     return true;
 }
 function onBlockTargetChange() {
-    const u = $("blockTarget").value, usr = db.users.find(x => x.username === u), b = $("blockBtn");
+    const u = $("blockTarget").value, usr = db.users.find(x => x.username === u), b = $("blockBtn"), eb = $("entryBlockBtn");
     if (!usr) { $("blockStatus").innerText = ""; return; }
-    $("blockStatus").innerText = usr.blocked ? "Status: 🚫 BLOCKED" : "Status: ✔ Active";
-    b.innerText = usr.blocked ? "✔ Unblock User" : "🚫 Block User";
-    b.style.background = usr.blocked ? "#2e7d32" : "#b71c1c";
+    const full = !!usr.blocked, ent = !full && !!usr.entryBlocked;
+    $("blockStatus").innerText = full ? "Status: 🚫 FULL BLOCK" : ent ? "Status: ⛔ ENTRY BLOCK" : "Status: ✔ Active";
+    eb.innerText = ent ? "✔ Unblock Entry" : "⛔ Entry Block";
+    eb.style.background = ent ? "#2e7d32" : "#ef6c00";
+    b.innerText = full ? "✔ Unblock User" : "🚫 Full Block";
+    b.style.background = full ? "#2e7d32" : "#b71c1c";
 }
-function toggleBlockAction() {
+// A user has only one state at a time: Active, Entry Block or Full Block.
+function toggleBlockAction() { changeBlock("full"); }
+function toggleEntryBlockAction() { changeBlock("entry"); }
+function changeBlock(kind) {
     if (roleK !== "main") return;
     const t = $("blockTarget").value, usr = db.users.find(x => x.username === t);
     if (!usr || roleKey(usr.role) === "main") { alert("Select a user."); return; }
-    const want = !usr.blocked;
-    if (!confirm((want ? "Block " : "Unblock ") + t.toUpperCase() + " (" + usr.role + ")?")) return;
-    usr.blocked = want;
-    FB.updateDoc(fsDoc("users", t), { blocked: want }).catch(fbErr);
-    audit(want ? "User blocked" : "User unblocked", t.toUpperCase() + " (" + usr.role + ")");
-    toast(t.toUpperCase() + (want ? " blocked." : " unblocked."));
+    const on = kind === "full" ? !usr.blocked : !(usr.entryBlocked && !usr.blocked);
+    const name = kind === "full" ? "Full Block" : "Entry Block";
+    if (!confirm((on ? name : "Unblock") + " : " + t.toUpperCase() + " (" + usr.role + ") ?")) return;
+    const before = { blocked: !!usr.blocked, entryBlocked: !!usr.entryBlocked };
+    const next = { blocked: on && kind === "full", entryBlocked: on && kind === "entry" };
+    Object.assign(usr, next);
+    FB.updateDoc(fsDoc("users", t), next).catch(e => { Object.assign(usr, before); fbErr(e); alert("The block change for " + t.toUpperCase() + " could NOT be saved. Check the connection and try again."); refreshAll(); });
+    audit(on ? (kind === "full" ? "User blocked" : "User entry blocked") : "User unblocked", t.toUpperCase() + " (" + usr.role + ")");
+    toast(t.toUpperCase() + (on ? " : " + name + "." : " unblocked."));
     refreshAll();
 }
 // Main Admin changes his own login password. Firebase keeps the password, so it must be changed in Firebase
@@ -4426,6 +4542,7 @@ async function resetPasswordAction() {
             if (!uid) { alert("Could not create a new login. Try again."); return; }
         }
         const rec = { username: t, role: usr.role, parent: usr.parent || "", rate: typeof usr.rate === "number" ? usr.rate : 20, uid: uid, blocked: !!usr.blocked, chain: computeChain(t) };
+        if (usr.entryBlocked) rec.entryBlocked = true;          // a password reset keeps the Entry Block
         const b = FB.writeBatch(FB.fs);
         if (usr.uid) b.delete(fsDoc("uidmap", usr.uid));        // the old login stops working at once
         b.set(fsDoc("uidmap", uid), { username: t, role: usr.role });
