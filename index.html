@@ -642,8 +642,8 @@ body.typing .floating-menu-options { display: none !important; }
 .etbl td.tp .et { font-size: 11px; color: #0d47a1; font-weight: 900; -webkit-text-stroke: .3px currentColor; margin-top: 2px; }
 .etbl td.tp .sh2 { font-size: 11px; color: #00695c; font-weight: 900; }
 
-.pay-gave { flex: 0 0 56px; background: linear-gradient(#ef6c00, #e65100); color: #fff; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; }
-.pay-save { flex: 0 0 56px; font-size: 14px; } .pay-undo { flex: 0 0 56px; font-size: 13px; } .pay-in { font-size: 18px; }
+.pay-gave { flex: 0 0 80px; background: linear-gradient(#ef6c00, #e65100); color: #fff; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; }
+.pay-save { flex: 0 0 84px; font-size: 14px; } .pay-undo { flex: 0 0 56px; font-size: 13px; } .pay-in { font-size: 18px; }
 
 /* ===== v53: PRIZE BOARD - bright, cheerful colours (light and medium tones, nothing dark) ===== */
 .res-card { padding: 0; overflow: hidden; border-radius: 14px; border: 2px solid #ffb74d; box-shadow: 0 3px 12px rgba(255,152,0,.25); background: linear-gradient(180deg, #fffdf5, #fff6e6); --rc1: #ff9800; --rc2: #ffca28; }
@@ -1883,7 +1883,7 @@ function enterApp(user, role) {
     $("adminMenuBtn").style.display = roleK === "main" ? "inline-flex" : "none";      // Core Management: Main Admin only
     $("adminMenuSep").style.display = roleK === "main" ? "block" : "none";
     $("bonusMenuBtn").style.display = isPriv() ? "inline-flex" : "none";
-    $("activityMenuBtn").style.display = isPriv() ? "inline-flex" : "none";
+    $("activityMenuBtn").style.display = roleK === "mainsub" ? "inline-flex" : "none";      // Main Admin sees the online list at the bottom of the Dashboard; only the Main Sub Admin needs this menu button
     $("mDash").style.display = roleK === "main" ? "inline-flex" : "none";           // Dashboard + Audit Log: Main Admin only
     $("auditMenuBtn").style.display = roleK === "main" ? "inline-flex" : "none";
     $("searchBonusBtn").style.display = isPriv() ? "inline-flex" : "none";      // Team Bonus: Main Admin + Main Sub Admin only
@@ -1983,7 +1983,7 @@ function navigateTo(id, mode, fromPop) {
     if (id === "panelAdmin" && roleK !== "main") id = homePanel();
     if ((id === "panelDash" || id === "panelAudit") && roleK !== "main") id = homePanel();
     if (id === "panelBonus" && !isPriv()) id = homePanel();
-    if (id === "panelActivity" && !isPriv()) id = homePanel();             // Team Bonus: never for a Sub Admin      // Core Management is for the Main Admin only
+    if (id === "panelActivity" && (!isPriv() || roleK === "main")) id = homePanel();             // Team Bonus: never for a Sub Admin      // Core Management is for the Main Admin only
     if (!fromPop && id === curPanel && id !== "panelSearch") { refreshAll(); return; }
     document.querySelectorAll(".screen-panel").forEach(p => p.classList.remove("active"));
     $(id).classList.add("active");
@@ -3609,29 +3609,33 @@ function payData(o, date, duePay) {
     }
     return { led: led, paid: paid, prev: prev, duePay: duePay, total: total, left: left, pays: led && led.pays ? led.pays : [], week: week };
 }
+// plus = he has to give us (To Receive), minus = we have to give him (To Give)
+function payTotalLbl(v) { return v > 0 ? "= Total To Receive:" : v < 0 ? "= Total To Give:" : "= Total:"; }
+function payTodayLbl(v) { return v > 0 ? "+ Today To Receive:" : v < 0 ? "− Today To Give:" : "+ Today:"; }
+function payLeftLbl(v) { return v > 0 ? "LEFT TO RECEIVE:" : v < 0 ? "LEFT TO GIVE:" : "BALANCE LEFT:"; }
 function payTime(t) { const d = new Date(t); let h = d.getHours(); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return h + ":" + pad(d.getMinutes()) + " " + ap; }
 function payBlockHTML(o, i, date, duePay) {
     const D = payData(o, date, duePay), left = D.left;
-    const wk = `<div class="pay-week"><div class="pw-h">📅 LAST 7 DAYS</div><div class="pw-r pw-c"><span>Day</span><span>To Pay</span><span>Got</span><span>Balance</span></div>` +
-        D.week.map(w => `<div class="pw-r${w.d === date ? " pw-now" : ""}"><span>${showDate(w.d).slice(0, 5)} ${weekday(w.d).slice(0, 3)}</span><span>${fmt(w.due)}</span><span>${w.got ? fmt(w.got) : "–"}</span><span>${fmt(w.bal)}</span></div>`).join("") + `</div>`;
+    const wk = `<div class="pay-week"><div class="pw-h">📅 LAST 7 DAYS</div><div class="pw-r pw-c"><span>Day</span><span>To Receive</span><span>Received</span><span>Balance</span></div>` +
+        D.week.map(w => `<div class="pw-r${w.d === date ? " pw-now" : ""}"><span>${showDate(w.d).slice(0, 5)} ${weekday(w.d).slice(0, 3)}</span><span>${fmt(w.due)}</span><span>${w.got ? fmt(w.got) : "–"}</span><span>${fmt(w.bal)}</span></div>`).join("") + `<div class="pay-line" style="text-align:left; font-size:13px;">+ = To Receive · − = To Give</div></div>`;
     return `<div class="sbox big paybox"><div class="summary-row"><span>💰 ${esc(o.toUpperCase())} · PAYMENT</span><span class="pay-date">📅 ${showDate(date)} · ${weekday(date).slice(0, 3).toUpperCase()}</span></div>` +
         (db.ledgerErr ? `<div class="pay-line" style="color:#ffd54f; text-align:left;">⚠ Saved on this phone only (Firebase rule for "ledger" not added yet).</div>` : "") +
         `<div class="summary-row" style="margin-top:4px;"><span>Previous Balance:</span><span style="color:#82d4ff;">${fmt(D.prev)}</span></div>` +
-        `<div class="summary-row"><span>+ Today To Pay:</span><span style="color:#82d4ff;">${fmt(duePay)}</span></div>` +
+        `<div class="summary-row"><span>${payTodayLbl(duePay)}</span><span style="color:#82d4ff;">${fmt(Math.abs(duePay))}</span></div>` +
         `<div class="pay-line">= Ledger &amp; Settlement balance of ${esc(o.toUpperCase())} and his team (2D, 3D, Box and 1D, after prizes) − Team Bonus</div>` +
-        `<div class="summary-row"><span>= Total Due:</span><span class="pay-total">${fmt(D.total)}</span></div>` +
-        `<div class="summary-row"><span>− Got today (net):</span><span style="color:#69f0ae;">${fmt(D.paid)}</span></div>` +
-        D.pays.map(p => `<div class="pay-line">${p.a < 0 ? "Gave him " + fmt(-p.a) : "Got " + fmt(p.a)} · ${payTime(p.t)}</div>`).join("") +
-        `<div class="summary-row" style="border-top:1px solid #fff; padding-top:4px; margin-top:4px; font-size:22px;"><span>BALANCE LEFT:</span><span class="pay-left ${left > 0 ? "pl-due" : "pl-ok"}">${fmt(left)}</span></div>` +
-        (left < 0 ? `<div class="pay-line">Negative = he has paid extra, or you have to pay him</div>` : "") + wk +
-        `<div class="pay-row"><input type="text" inputmode="decimal" class="pay-in" id="payIn_${i}" placeholder="Amount" autocomplete="off"><button class="pay-save" onclick="savePayment(${i}, 1)">Got</button><button class="pay-gave" onclick="savePayment(${i}, -1)">Gave</button><button class="pay-undo" onclick="undoPayment(${i})">Undo</button></div>` +
-        `<div class="pay-line" style="text-align:left;">Got = he gave you money (taken off his balance). Gave = you gave him money (advance / his winnings). Whatever is left carries to the next day automatically.</div>` +
+        `<div class="summary-row"><span>${payTotalLbl(D.total)}</span><span class="pay-total">${fmt(Math.abs(D.total))}</span></div>` +
+        `<div class="summary-row"><span>− Received today (net):</span><span style="color:#69f0ae;">${fmt(D.paid)}</span></div>` +
+        D.pays.map(p => `<div class="pay-line">${p.a < 0 ? "Advance to him " + fmt(-p.a) : "Received " + fmt(p.a)} · ${payTime(p.t)}</div>`).join("") +
+        `<div class="summary-row" style="border-top:1px solid #fff; padding-top:4px; margin-top:4px; font-size:22px;"><span>${payLeftLbl(left)}</span><span class="pay-left ${left > 0 ? "pl-due" : "pl-ok"}">${fmt(Math.abs(left))}</span></div>` +
+        "" + wk +
+        `<div class="pay-row"><input type="text" inputmode="decimal" class="pay-in" id="payIn_${i}" placeholder="Amount" autocomplete="off"><button class="pay-save" onclick="savePayment(${i}, 1)">Received</button><button class="pay-gave" onclick="savePayment(${i}, -1)">Advance</button><button class="pay-undo" onclick="undoPayment(${i})">Undo</button></div>` +
+        `<div class="pay-line" style="text-align:left;">Received = he gave you money (taken off his balance). Advance = you gave him money (advance / his winnings). Whatever is left carries to the next day automatically.</div>` +
         `<button class="share-btn pay-share" onclick="sharePayment(${i})">📤 Share Payment (picture)</button></div>`;
 }
 // The card drawn as a picture, same colours, so WhatsApp shows it exactly like the screen
 function drawPayCard(o, D, date) {
     const W = 1000, rowH = 62, nPay = D.pays.length, nW = D.week.length;
-    const H = 40 + 80 + 56 + 4 * rowH + nPay * 44 + 30 + 70 + 50 + nW * 50 + 30 + 120 + 50;
+    const H = 40 + 80 + 56 + 4 * rowH + nPay * 44 + 30 + 70 + 50 + nW * 50 + 30 + 120 + 50 + 44;
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const c = cv.getContext("2d");
     const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
@@ -3646,20 +3650,21 @@ function drawPayCard(o, D, date) {
     y += 50; c.font = "800 28px " + F; c.fillStyle = "#cfe3ff"; c.fillText("DREAM PRO · " + showDate(date) + " " + weekday(date), L, y);
     y += 20;
     y += rowH; row(y, "Previous Balance:", fmt(D.prev), "#82d4ff");
-    y += rowH; row(y, "+ Today To Pay:", fmt(D.duePay), "#82d4ff");
-    y += rowH; row(y, "= Total Due:", "", "#fff");
-    { const tt = fmt(D.total); c.font = "900 42px " + F; const w2 = c.measureText(tt).width; rr(R - w2 - 36, y - 44, w2 + 36, 62, 31); c.fillStyle = "#ffd54f"; c.fill(); c.fillStyle = "#1a0b4d"; c.textAlign = "right"; c.fillText(tt, R - 18, y); }
-    y += rowH; row(y, "− Got today (net):", fmt(D.paid), "#69f0ae");
-    D.pays.forEach(p => { y += 44; c.font = "700 28px " + F; c.textAlign = "right"; c.fillStyle = "#e3f2fd"; c.fillText((p.a < 0 ? "Gave him " + fmt(-p.a) : "Got " + fmt(p.a)) + " · " + payTime(p.t), R, y); });
+    y += rowH; row(y, payTodayLbl(D.duePay), fmt(Math.abs(D.duePay)), "#82d4ff");
+    y += rowH; row(y, payTotalLbl(D.total), "", "#fff");
+    { const tt = fmt(Math.abs(D.total)); c.font = "900 42px " + F; const w2 = c.measureText(tt).width; rr(R - w2 - 36, y - 44, w2 + 36, 62, 31); c.fillStyle = "#ffd54f"; c.fill(); c.fillStyle = "#1a0b4d"; c.textAlign = "right"; c.fillText(tt, R - 18, y); }
+    y += rowH; row(y, "− Received today (net):", fmt(D.paid), "#69f0ae");
+    D.pays.forEach(p => { y += 44; c.font = "700 28px " + F; c.textAlign = "right"; c.fillStyle = "#e3f2fd"; c.fillText((p.a < 0 ? "Advance to him " + fmt(-p.a) : "Received " + fmt(p.a)) + " · " + payTime(p.t), R, y); });
     y += 30; c.fillStyle = "#fff"; c.fillRect(L, y, R - L, 3);
     y += 70; c.font = "900 36px " + F; c.textAlign = "left"; c.fillStyle = "#ffe082"; c.fillText("📅 LAST 7 DAYS", L, y);
     y += 50; const cx = [L, 470, 700, R];
     const wr = (a, b, d, e, col, bold) => { c.font = (bold ? "900 " : "800 ") + "29px " + F; c.fillStyle = col; c.textAlign = "left"; c.fillText(a, cx[0], y); c.textAlign = "right"; c.fillText(b, cx[1], y); c.fillText(d, cx[2], y); c.fillText(e, cx[3], y); };
-    wr("Day", "To Pay", "Got", "Balance", "#ffe082", true);
+    wr("Day", "To Receive", "Received", "Balance", "#ffe082", true);
     D.week.forEach(w => { y += 50; wr(showDate(w.d).slice(0, 5) + " " + weekday(w.d).slice(0, 3), fmt(w.due), w.got ? fmt(w.got) : "–", fmt(w.bal), w.d === date ? "#fff" : "#cfe3ff", w.d === date); });
-    y += 30; c.fillStyle = "#fff"; c.fillRect(L, y, R - L, 3);
-    y += 90; c.font = "900 46px " + F; c.textAlign = "left"; c.fillStyle = "#fff"; c.fillText("BALANCE LEFT:", L, y);
-    const txt = fmt(D.left); c.font = "900 54px " + F; const tw = c.measureText(txt).width;
+    y += 46; c.font = "700 24px " + F; c.textAlign = "left"; c.fillStyle = "#cfe3ff"; c.fillText("+ = To Receive · − = To Give", L, y);
+    y += 24; c.fillStyle = "#fff"; c.fillRect(L, y, R - L, 3);
+    y += 90; c.font = "900 46px " + F; c.textAlign = "left"; c.fillStyle = "#fff"; c.fillText(payLeftLbl(D.left), L, y);
+    const txt = fmt(Math.abs(D.left)); c.font = "900 54px " + F; const tw = c.measureText(txt).width;
     rr(R - tw - 44, y - 58, tw + 44, 78, 39); c.fillStyle = D.left > 0 ? "#ff6d00" : "#00c853"; c.fill();
     c.fillStyle = "#fff"; c.textAlign = "right"; c.fillText(txt, R - 22, y);
     return cv;
@@ -3690,13 +3695,13 @@ function savePayment(i, sign) {
     const v0 = Math.round(parseFloat(String(inp ? inp.value : "").replace(/,/g, "")) * 100) / 100;
     if (!o || isNaN(v0) || v0 <= 0) { alert("Type the amount (a plain number, no minus sign)."); return; }
     const v = v0 * sign;
-    if (!confirm((sign > 0 ? "Save " + fmt(v) + " GOT from " + o.toUpperCase() : "Save " + fmt(v0) + " GIVEN to " + o.toUpperCase() + " (he now owes you this more)") + " for " + showDate(_payDate) + "?")) return;
+    if (!confirm((sign > 0 ? "Save " + fmt(v) + " RECEIVED from " + o.toUpperCase() : "Save " + fmt(v0) + " ADVANCE to " + o.toUpperCase() + " (he now owes you this more)") + " for " + showDate(_payDate) + "?")) return;
     const old = ledgerDoc(o, _payDate), pays = (old && old.pays ? old.pays.slice() : []).concat([{ a: v, t: Date.now() }]);
     const due = Math.round(bonusTotals(bonusRows(o, _payDate, "ALL", _paySrc)).pay * 100) / 100;
     writeLedger({ date: _payDate, owner: o, due: due, pays: pays, paid: Math.round(pays.reduce((a, p) => a + p.a, 0) * 100) / 100, ts: Date.now() });
     if (inp) { inp.value = ""; inp.blur(); }
     audit(sign > 0 ? "Payment received" : "Payment given", o.toUpperCase() + " · " + fmt(v0) + " · " + showDate(_payDate));
-    toast(fmt(v0) + (sign > 0 ? " got from " : " given to ") + o.toUpperCase());
+    toast(fmt(v0) + (sign > 0 ? " received from " : " advance to ") + o.toUpperCase());
     refreshAll(); if (curPanel === "panelSearch" && searchMode === "bonus") runSearch();
 }
 function undoPayment(i) {
