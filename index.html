@@ -933,6 +933,34 @@ body:has(#floatingMenuOptions[style*="block"]) #bottomNav button.nav-more { back
 .paybox .pay-in { border-color: #ce93d8; }
 .paybox .pay-date { font-size: 14px; color: #ffe082; background: rgba(0,0,0,.28); padding: 2px 10px; border-radius: 14px; white-space: nowrap; }
 .paybox .pay-total { background: #ffd54f; color: #1a0b4d; padding: 2px 14px; border-radius: 22px; -webkit-text-stroke: 0; font-size: 22px; box-shadow: 0 0 0 2px #fff inset; }
+.paybox .pay-net { padding: 2px 14px; border-radius: 22px; -webkit-text-stroke: 0; font-size: 22px; box-shadow: 0 0 0 2px #fff inset; }
+.paybox .pay-net.pn-rcv { background: #00e676; color: #00260f; }
+.paybox .pay-net.pn-adv { background: #ff9100; color: #2b1200; }
+.paybox .pay-t { display: block; font-size: 14px; color: #ffe082; -webkit-text-stroke: 0; font-weight: 900; margin-top: 1px; }
+.paybox .pay-row .pay-save { background: #00e676; color: #00260f; border: 2px solid #fff; font-weight: 900; -webkit-text-stroke: 0; box-shadow: 0 0 10px rgba(0,230,118,.6); }
+.paybox .pay-row .pay-gave { background: #ffea00; color: #3b2f00; border: 2px solid #fff; font-weight: 900; -webkit-text-stroke: 0; box-shadow: 0 0 10px rgba(255,234,0,.6); }
+.paybox .pay-row .pay-undo { background: #ff1744; color: #fff; border: 2px solid #fff; font-weight: 900; -webkit-text-stroke: 0; box-shadow: 0 0 10px rgba(255,23,68,.6); }
+.paybox .pay-row .pay-in { border: 3px solid #40c4ff; font-weight: 900; }
+.paybox .pay-tx { margin: 3px 0; }
+.paybox .pay-tx span { display: inline-block; padding: 3px 12px; border-radius: 14px; font-size: 15px; -webkit-text-stroke: 0; font-weight: 900; }
+.paybox .ptx-rcv { background: #00e676; color: #00260f; }
+.paybox .ptx-adv { background: #ff9100; color: #2b1200; }
+.paybox .pwc-due { color: #82d4ff; }
+.paybox .pwc-rcv { color: #69f0ae; }
+.paybox .pwc-adv { color: #ffab40; }
+.paybox .pwc-bal { color: #fff59d; }
+.paybox .pw-r { font-size: 14px; -webkit-text-stroke: .3px currentColor; }
+.paybox .pw-r.pw-now { background: #fffde7; color: #1a0b4d; border-radius: 8px; padding: 7px 6px; margin: 3px 0; font-size: 16px; font-weight: 900; box-shadow: 0 0 0 2px #ffd600, 0 0 12px rgba(255,214,0,.6); -webkit-text-stroke: .4px currentColor; }
+.paybox .pw-now .pwc-due { color: #0d47a1; }
+.paybox .pw-now .pwc-rcv { color: #1b5e20; }
+.paybox .pw-now .pwc-adv { color: #d84315; }
+.paybox .pw-now .pwc-bal { background: #1a0b4d; color: #ffea00; padding: 0 10px; border-radius: 14px; -webkit-text-stroke: 0; box-shadow: 0 0 0 2px #ffd600; }
+.paybox .pw-r.pwd-0 span { color: #ff8a80; }
+.paybox .pw-r.pwd-1 span { color: #ffd180; }
+.paybox .pw-r.pwd-2 span { color: #fff176; }
+.paybox .pw-r.pwd-3 span { color: #b9f6ca; }
+.paybox .pw-r.pwd-4 span { color: #80d8ff; }
+.paybox .pw-r.pwd-5 span { color: #ea80fc; }
 .paybox .pay-left { padding: 2px 14px; border-radius: 22px; color: #fff; }
 .paybox .pay-left.pl-due { background: #ff6d00; }
 .paybox .pay-left.pl-ok { background: #00c853; }
@@ -968,6 +996,76 @@ body:has(#floatingMenuOptions[style*="block"]) #bottomNav button.nav-more { back
 .clock-strip.has-lock #clkDate { font-size: clamp(10px, 3.6vw, 17px); letter-spacing: 0; }
 .entry-blk-note { display: none; background: #b71c1c; color: #fff; border-radius: 8px; padding: 9px; margin-bottom: 8px; text-align: center; font-size: 14px; font-weight: 900; }
 #pasteText:disabled { opacity: .5; }
+
+/* ===== shift dropdown: full text (DR 1:00 PM) and a clearly visible arrow ===== */
+#shiftSelect, #scopeSelect { -webkit-appearance: none; appearance: none; text-overflow: clip; padding: 6px 26px 6px 8px !important; background-repeat: no-repeat !important; background-position: right 7px center !important; background-size: 16px 16px !important; }
+#shiftSelect { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M2 5l6 6 6-6' fill='none' stroke='%231a0b4d' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"), linear-gradient(90deg, #2e7d32, #9ccc65) !important; background-repeat: no-repeat, no-repeat !important; background-position: right 7px center, 0 0 !important; background-size: 16px 16px, 100% 100% !important; }
+#scopeSelect { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M2 5l6 6 6-6' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"), linear-gradient(90deg, #00897b, #26c6da) !important; background-repeat: no-repeat, no-repeat !important; background-position: right 7px center, 0 0 !important; background-size: 16px 16px, 100% 100% !important; }
+body.onhome .info-row #shiftSelect { max-width: 138px; width: 138px; font-size: 14px; }
+body.onhome #shiftWrap { white-space: nowrap; flex: 0 0 auto; font-size: 13px; }
+body.onhome #saveEntryBtn { padding: 7px 8px; font-size: 12px; }
+body.onhome #lockStatusLabel { font-size: 11px; }
+body:not(.onhome) #shiftWrap select, body:not(.onhome) #scopeWrap select { max-width: 160px; }
+
+/* ===== v-shiftcolor: the Shift box changes colour with the selected shift; smaller Lock button ===== */
+#shiftSelect[data-sh="DR1"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M2 5l6 6 6-6' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"), linear-gradient(90deg, #e65100, #ffa726) !important; background-repeat: no-repeat, no-repeat !important; background-position: right 7px center, 0 0 !important; background-size: 16px 16px, 100% 100% !important; border-color: #ffe0b2 !important; color: #fff !important; }
+#shiftSelect[data-sh="LSK3"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M2 5l6 6 6-6' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"), linear-gradient(90deg, #0d47a1, #42a5f5) !important; background-repeat: no-repeat, no-repeat !important; background-position: right 7px center, 0 0 !important; background-size: 16px 16px, 100% 100% !important; border-color: #bbdefb !important; color: #fff !important; }
+#shiftSelect[data-sh="DR6"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M2 5l6 6 6-6' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"), linear-gradient(90deg, #b71c1c, #ef5350) !important; background-repeat: no-repeat, no-repeat !important; background-position: right 7px center, 0 0 !important; background-size: 16px 16px, 100% 100% !important; border-color: #ffcdd2 !important; color: #fff !important; }
+#shiftSelect[data-sh="DR8"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M2 5l6 6 6-6' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"), linear-gradient(90deg, #4e342e, #a1887f) !important; background-repeat: no-repeat, no-repeat !important; background-position: right 7px center, 0 0 !important; background-size: 16px 16px, 100% 100% !important; border-color: #d7ccc8 !important; color: #fff !important; }
+#clkLockBtn { width: 70px !important; height: 40px !important; margin-top: -20px !important; border-width: 1px !important; border-radius: 8px !important; font-size: 12px !important; line-height: 1.1 !important; right: 6px !important; }
+#clkLockBtn small { font-size: 9px !important; }
+.clock-strip.has-lock { padding-right: 82px !important; }
+#clkLockBtn { width: 76px !important; overflow: hidden; }
+#clkLockBtn small.lk-sh { background: #fff; color: #111 !important; border-radius: 6px; padding: 1px 5px; margin: 1px 0; font-size: 10px !important; font-weight: 900 !important; letter-spacing: 0; text-shadow: none; }
+.clock-strip.has-lock { padding-right: 88px !important; }
+#clkLockBtn { width: 84px !important; }
+.clock-strip.has-lock { padding-right: 94px !important; }
+#clkLockBtn small.lk-DR1 { color: #e65100 !important; }
+#clkLockBtn small.lk-LSK3 { color: #0d47a1 !important; }
+#clkLockBtn small.lk-DR6 { color: #b71c1c !important; }
+#clkLockBtn small.lk-DR8 { color: #4e342e !important; }
+#shiftSelect, #scopeSelect { padding-right: 30px !important; }
+body:not(.onhome) #shiftWrap select { max-width: 185px !important; width: calc(100% - 52px) !important; font-size: 14px !important; letter-spacing: -.2px; }
+body.onhome .info-row #shiftSelect { max-width: 150px !important; width: 150px !important; font-size: 13px !important; }
+#clkLockBtn > span { color: #ffee58 !important; font-size: 14px !important; font-weight: 900 !important; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+
+/* ===== v-prizecolor: Prizes card uses the shift's own colour ===== */
+.res-card.rc-DR1 { --rc1: #e65100; --rc2: #ffa726; border-color: #ffb74d; background: linear-gradient(180deg, #fffdf5, #fff6e6); box-shadow: 0 3px 12px #e6510044; }
+.res-card.rc-DR1 .res-line { background: linear-gradient(90deg, #ffcc80, #ffe0b2) !important; }
+.res-card.rc-DR1 .res-line .res-badge { background: #e65100 !important; }
+.res-card.rc-DR1 .res-line .res-val { color: #bf360c !important; }
+.res-card.rc-DR1 .res-comp-note { background: linear-gradient(90deg, #e65100, #ffa726) !important; }
+.res-card.rc-DR1 .result-box-item { background: #ffe0b2 !important; border-color: #ffa726 !important; color: #bf360c !important; }
+.res-card.rc-DR1 .res-pending { background: #fff0d9; color: #bf360c; }
+.res-card.rc-LSK3 { --rc1: #0d47a1; --rc2: #42a5f5; border-color: #42a5f5; background: linear-gradient(180deg, #f6faff, #e3f0ff); box-shadow: 0 3px 12px #0d47a144; }
+.res-card.rc-LSK3 .res-line { background: linear-gradient(90deg, #90caf9, #bbdefb) !important; }
+.res-card.rc-LSK3 .res-line .res-badge { background: #0d47a1 !important; }
+.res-card.rc-LSK3 .res-line .res-val { color: #0d47a1 !important; }
+.res-card.rc-LSK3 .res-comp-note { background: linear-gradient(90deg, #0d47a1, #42a5f5) !important; }
+.res-card.rc-LSK3 .result-box-item { background: #bbdefb !important; border-color: #42a5f5 !important; color: #0d47a1 !important; }
+.res-card.rc-LSK3 .res-pending { background: #e3f0ff; color: #0d47a1; }
+.res-card.rc-DR6 { --rc1: #b71c1c; --rc2: #ef5350; border-color: #ef5350; background: linear-gradient(180deg, #fff9f9, #fdeaea); box-shadow: 0 3px 12px #b71c1c44; }
+.res-card.rc-DR6 .res-line { background: linear-gradient(90deg, #ef9a9a, #ffcdd2) !important; }
+.res-card.rc-DR6 .res-line .res-badge { background: #b71c1c !important; }
+.res-card.rc-DR6 .res-line .res-val { color: #b71c1c !important; }
+.res-card.rc-DR6 .res-comp-note { background: linear-gradient(90deg, #b71c1c, #ef5350) !important; }
+.res-card.rc-DR6 .result-box-item { background: #ffcdd2 !important; border-color: #ef5350 !important; color: #b71c1c !important; }
+.res-card.rc-DR6 .res-pending { background: #fdeaea; color: #b71c1c; }
+.res-card.rc-DR8 { --rc1: #4e342e; --rc2: #a1887f; border-color: #a1887f; background: linear-gradient(180deg, #fbf7f5, #efebe9); box-shadow: 0 3px 12px #4e342e44; }
+.res-card.rc-DR8 .res-line { background: linear-gradient(90deg, #bcaaa4, #d7ccc8) !important; }
+.res-card.rc-DR8 .res-line .res-badge { background: #4e342e !important; }
+.res-card.rc-DR8 .res-line .res-val { color: #3e2723 !important; }
+.res-card.rc-DR8 .res-comp-note { background: linear-gradient(90deg, #4e342e, #a1887f) !important; }
+.res-card.rc-DR8 .result-box-item { background: #d7ccc8 !important; border-color: #a1887f !important; color: #3e2723 !important; }
+.res-card.rc-DR8 .res-pending { background: #efebe9; color: #3e2723; }
+
+/* ===== v-prizetext: each prize number has its own colour; complimentary numbers share one colour ===== */
+.res-card[class*="rc-"] .res-line:nth-child(1) .res-val { color: #c62828 !important; }
+.res-card[class*="rc-"] .res-line:nth-child(2) .res-val { color: #1565c0 !important; }
+.res-card[class*="rc-"] .res-line:nth-child(3) .res-val { color: #2e7d32 !important; }
+.res-card[class*="rc-"] .res-line:nth-child(4) .res-val { color: #6a1b9a !important; }
+.res-card[class*="rc-"] .res-line:nth-child(5) .res-val { color: #00695c !important; }
+.res-card[class*="rc-"] .result-box-item:nth-child(n) { color: #111111 !important; }
 </style>
 </head>
 <body>
@@ -2020,7 +2118,7 @@ function renderDateChips() {
     const t = todayKey(), names = ["Today", "Tomorrow", "Day After"];
     $("dateChips").innerHTML = [0, 1, 2].map(i => {
         const k = addDays(t, i);
-        return `<button class="chip${k === selDate ? " active" : ""}" onclick="setDate('${k}')">${names[i]}<small>${showDate(k).slice(0, 5)}</small></button>`;
+        return `<button class="chip${k === selDate ? " active" : ""}" onclick="setDate('${k}')">${names[i]}<small>${showDate(k)}</small></button>`;
     }).join("");
 }
 function setDate(k) {
@@ -2122,7 +2220,7 @@ function renderLockButton() {
     if (sig === lockBtnSig) return;
     lockBtnSig = sig;
     const b = $("clkLockBtn");
-    b.innerHTML = "<span>" + (l ? "🔒 Locked" : "🔓 Open") + "</span><small>" + esc(shiftObj(x.shift).label) + "</small><small>" + showDate(x.date).slice(0, 5) + "</small>";
+    b.innerHTML = "<span>" + (l ? "🔒 Locked" : "🔓 Open") + "</span><small class=\"lk-sh lk-" + x.shift + "\">" + esc(shiftObj(x.shift).label.replace(":00", "")) + "</small><small>" + showDate(x.date) + "</small>";
     b.style.background = l ? "#c62828" : "#2e7d32";
 }
 // ---------- Lock Time Setting (one date, one shift). Stored in the existing "locks" collection. ----------
@@ -3617,15 +3715,15 @@ function payTime(t) { const d = new Date(t); let h = d.getHours(); const ap = h 
 function payBlockHTML(o, i, date, duePay) {
     const D = payData(o, date, duePay), left = D.left;
     const wk = `<div class="pay-week"><div class="pw-h">📅 LAST 7 DAYS</div><div class="pw-r pw-c"><span>Day</span><span>To Receive</span><span>Received</span><span>Balance</span></div>` +
-        D.week.map(w => `<div class="pw-r${w.d === date ? " pw-now" : ""}"><span>${showDate(w.d).slice(0, 5)} ${weekday(w.d).slice(0, 3)}</span><span>${fmt(w.due)}</span><span>${w.got ? fmt(w.got) : "–"}</span><span>${fmt(w.bal)}</span></div>`).join("") + `<div class="pay-line" style="text-align:left; font-size:13px;">+ = To Receive · − = To Give</div></div>`;
+        D.week.map((w, wi) => `<div class="pw-r${w.d === date ? " pw-now" : " pwd-" + (wi % 6)}"><span>${showDate(w.d).slice(0, 5)} ${weekday(w.d).slice(0, 3)}</span><span class="pwc-due">${fmt(w.due)}</span><span class="${w.got < 0 ? "pwc-adv" : "pwc-rcv"}">${w.got ? fmt(w.got) : "–"}</span><span class="pwc-bal">${fmt(w.bal)}</span></div>`).join("") + `<div class="pay-line" style="text-align:left; font-size:13px;">+ = To Receive · − = To Give</div></div>`;
     return `<div class="sbox big paybox"><div class="summary-row"><span>💰 ${esc(o.toUpperCase())} · PAYMENT</span><span class="pay-date">📅 ${showDate(date)} · ${weekday(date).slice(0, 3).toUpperCase()}</span></div>` +
         (db.ledgerErr ? `<div class="pay-line" style="color:#ffd54f; text-align:left;">⚠ Saved on this phone only (Firebase rule for "ledger" not added yet).</div>` : "") +
         `<div class="summary-row" style="margin-top:4px;"><span>Previous Balance:</span><span style="color:#82d4ff;">${fmt(D.prev)}</span></div>` +
         `<div class="summary-row"><span>${payTodayLbl(duePay)}</span><span style="color:#82d4ff;">${fmt(Math.abs(duePay))}</span></div>` +
         `<div class="pay-line">= Ledger &amp; Settlement balance of ${esc(o.toUpperCase())} and his team (2D, 3D, Box and 1D, after prizes) − Team Bonus</div>` +
         `<div class="summary-row"><span>${payTotalLbl(D.total)}</span><span class="pay-total">${fmt(Math.abs(D.total))}</span></div>` +
-        `<div class="summary-row"><span>− Received today (net):</span><span style="color:#69f0ae;">${fmt(D.paid)}</span></div>` +
-        D.pays.map(p => `<div class="pay-line">${p.a < 0 ? "Advance to him " + fmt(-p.a) : "Received " + fmt(p.a)} · ${payTime(p.t)}</div>`).join("") +
+        `<div class="summary-row"><span>− Received today (net):${D.pays.length === 1 ? `<small class="pay-t">${D.pays[0].a < 0 ? "⬆ Advance" : "⬇ Received"} · ${payTime(D.pays[0].t)}</small>` : ""}</span><span class="pay-net ${D.paid < 0 ? "pn-adv" : "pn-rcv"}">${fmt(D.paid)}</span></div>` +
+        (D.pays.length > 1 ? D.pays : []).map(p => `<div class="pay-line pay-tx"><span class="${p.a < 0 ? "ptx-adv" : "ptx-rcv"}">${p.a < 0 ? "⬆ Advance to him " + fmt(-p.a) : "⬇ Received " + fmt(p.a)} · ${payTime(p.t)}</span></div>`).join("") +
         `<div class="summary-row" style="border-top:1px solid #fff; padding-top:4px; margin-top:4px; font-size:22px;"><span>${payLeftLbl(left)}</span><span class="pay-left ${left > 0 ? "pl-due" : "pl-ok"}">${fmt(Math.abs(left))}</span></div>` +
         "" + wk +
         `<div class="pay-row"><input type="text" inputmode="decimal" class="pay-in" id="payIn_${i}" placeholder="Amount" autocomplete="off"><button class="pay-save" onclick="savePayment(${i}, 1)">Received</button><button class="pay-gave" onclick="savePayment(${i}, -1)">Advance</button><button class="pay-undo" onclick="undoPayment(${i})">Undo</button></div>` +
@@ -3634,39 +3732,44 @@ function payBlockHTML(o, i, date, duePay) {
 }
 // The card drawn as a picture, same colours, so WhatsApp shows it exactly like the screen
 function drawPayCard(o, D, date) {
-    const W = 1000, rowH = 62, nPay = D.pays.length, nW = D.week.length;
-    const H = 40 + 80 + 56 + 4 * rowH + nPay * 44 + 30 + 70 + 50 + nW * 50 + 30 + 120 + 50 + 44;
-    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    const c = cv.getContext("2d");
+    const W = 1000, rowH = 74, nPay = D.pays.length, nW = D.week.length;
+    const H = 40 + 80 + 66 + 4 * rowH + nPay * 58 + 30 + 70 + 50 + nW * 60 + 30 + 120 + 50 + 44 + 50;
+    const cv = document.createElement("canvas"); const S = 2; cv.width = W * S; cv.height = H * S;
+    const c = cv.getContext("2d"); c.scale(S, S);
     const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
     const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#1a0b4d"); g.addColorStop(.55, "#4527a0"); g.addColorStop(1, "#7b1fa2");
     rr(0, 0, W, H, 0); c.fillStyle = g; c.fill();
     rr(8, 8, W - 16, H - 16, 28); c.lineWidth = 6; c.strokeStyle = "#ce93d8"; c.stroke();
     const F = "-apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif", L = 50, R = W - 50;
-    const row = (y, a, b, col, sz) => { c.font = "900 " + (sz || 38) + "px " + F; c.textAlign = "left"; c.fillStyle = "#fff"; c.fillText(a, L, y); c.textAlign = "right"; c.fillStyle = col || "#fff"; c.fillText(b, R, y); };
+    const row = (y, a, b, col, sz) => { c.font = "900 " + (sz || 44) + "px " + F; c.textAlign = "left"; c.fillStyle = "#fff"; c.fillText(a, L, y); c.textAlign = "right"; c.fillStyle = col || "#fff"; c.fillText(b, R, y); };
     let y = 40 + 44;
     c.font = "900 44px " + F; c.textAlign = "left"; c.fillStyle = "#fff"; c.fillText("💰 " + o.toUpperCase() + " · PAYMENT", L, y);
-    c.font = "900 28px " + F; c.textAlign = "right"; c.fillStyle = "#ffe082"; c.fillText(showDate(date) + " · " + weekday(date).slice(0, 3).toUpperCase(), R, y);
-    y += 50; c.font = "800 28px " + F; c.fillStyle = "#cfe3ff"; c.fillText("DREAM PRO · " + showDate(date) + " " + weekday(date), L, y);
+    c.font = "900 32px " + F; c.textAlign = "right"; c.fillStyle = "#ffe082"; c.fillText(showDate(date) + " · " + weekday(date).slice(0, 3).toUpperCase(), R, y);
+    y += 54; c.font = "800 32px " + F; c.fillStyle = "#cfe3ff"; c.fillText("DREAM PRO · " + showDate(date) + " " + weekday(date), L, y);
     y += 20;
     y += rowH; row(y, "Previous Balance:", fmt(D.prev), "#82d4ff");
     y += rowH; row(y, payTodayLbl(D.duePay), fmt(Math.abs(D.duePay)), "#82d4ff");
     y += rowH; row(y, payTotalLbl(D.total), "", "#fff");
-    { const tt = fmt(Math.abs(D.total)); c.font = "900 42px " + F; const w2 = c.measureText(tt).width; rr(R - w2 - 36, y - 44, w2 + 36, 62, 31); c.fillStyle = "#ffd54f"; c.fill(); c.fillStyle = "#1a0b4d"; c.textAlign = "right"; c.fillText(tt, R - 18, y); }
-    y += rowH; row(y, "− Received today (net):", fmt(D.paid), "#69f0ae");
-    D.pays.forEach(p => { y += 44; c.font = "700 28px " + F; c.textAlign = "right"; c.fillStyle = "#e3f2fd"; c.fillText((p.a < 0 ? "Advance to him " + fmt(-p.a) : "Received " + fmt(p.a)) + " · " + payTime(p.t), R, y); });
+    { const tt = fmt(Math.abs(D.total)); c.font = "900 52px " + F; const w2 = c.measureText(tt).width; rr(R - w2 - 44, y - 54, w2 + 44, 76, 38); c.fillStyle = "#ffd54f"; c.fill(); c.fillStyle = "#1a0b4d"; c.textAlign = "right"; c.fillText(tt, R - 22, y); }
+    y += rowH; row(y, "− Received today (net):", "", "#fff");
+    { const nt = fmt(D.paid); c.font = "900 52px " + F; const w3 = c.measureText(nt).width; rr(R - w3 - 44, y - 54, w3 + 44, 76, 38); c.fillStyle = D.paid < 0 ? "#ff9100" : "#00e676"; c.fill(); c.fillStyle = D.paid < 0 ? "#2b1200" : "#00260f"; c.textAlign = "right"; c.fillText(nt, R - 22, y); }
+    if (nPay === 1) { y += 58; const p1 = D.pays[0]; c.font = "900 36px " + F; c.textAlign = "left"; c.fillStyle = "#ffe082"; c.fillText((p1.a < 0 ? "⬆ Advance" : "⬇ Received") + " · " + payTime(p1.t), L, y); }
+    if (nPay > 1) D.pays.forEach(p => { y += 58; c.font = "900 36px " + F; const tx = (p.a < 0 ? "Advance to him " + fmt(-p.a) : "Received " + fmt(p.a)) + " · " + payTime(p.t); const w4 = c.measureText(tx).width; rr(R - w4 - 36, y - 38, w4 + 36, 52, 26); c.fillStyle = p.a < 0 ? "#ff9100" : "#00e676"; c.fill(); c.fillStyle = p.a < 0 ? "#2b1200" : "#00260f"; c.textAlign = "right"; c.fillText(tx, R - 18, y); });
     y += 30; c.fillStyle = "#fff"; c.fillRect(L, y, R - L, 3);
-    y += 70; c.font = "900 36px " + F; c.textAlign = "left"; c.fillStyle = "#ffe082"; c.fillText("📅 LAST 7 DAYS", L, y);
-    y += 50; const cx = [L, 470, 700, R];
-    const wr = (a, b, d, e, col, bold) => { c.font = (bold ? "900 " : "800 ") + "29px " + F; c.fillStyle = col; c.textAlign = "left"; c.fillText(a, cx[0], y); c.textAlign = "right"; c.fillText(b, cx[1], y); c.fillText(d, cx[2], y); c.fillText(e, cx[3], y); };
+    y += 76; c.font = "900 42px " + F; c.textAlign = "left"; c.fillStyle = "#ffe082"; c.fillText("📅 LAST 7 DAYS", L, y);
+    y += 58; const cx = [L, 505, 740, R];
+    const wr = (a, b, d, e, col, bold, cb, cd, ce) => { c.font = (bold ? "900 " : "800 ") + "34px " + F; c.fillStyle = col; c.textAlign = "left"; c.fillText(a, cx[0], y); c.textAlign = "right"; c.fillStyle = cb || col; c.fillText(b, cx[1], y); c.fillStyle = cd || col; c.fillText(d, cx[2], y); c.fillStyle = ce || col; c.fillText(e, cx[3], y); };
     wr("Day", "To Receive", "Received", "Balance", "#ffe082", true);
-    D.week.forEach(w => { y += 50; wr(showDate(w.d).slice(0, 5) + " " + weekday(w.d).slice(0, 3), fmt(w.due), w.got ? fmt(w.got) : "–", fmt(w.bal), w.d === date ? "#fff" : "#cfe3ff", w.d === date); });
-    y += 46; c.font = "700 24px " + F; c.textAlign = "left"; c.fillStyle = "#cfe3ff"; c.fillText("+ = To Receive · − = To Give", L, y);
+    const PWC = ["#ff8a80", "#ffd180", "#fff176", "#b9f6ca", "#80d8ff", "#ea80fc"];
+    D.week.forEach((w, wi) => { y += 60; if (w.d === date) { rr(L - 14, y - 42, R - L + 28, 58, 14); c.fillStyle = "#fffde7"; c.fill(); }
+        wr(showDate(w.d).slice(0, 5) + " " + weekday(w.d).slice(0, 3), fmt(w.due), w.got ? fmt(w.got) : "–", fmt(w.bal), w.d === date ? "#1a0b4d" : PWC[wi % 6], w.d === date, w.d === date ? "#0d47a1" : PWC[wi % 6], w.d === date ? (w.got < 0 ? "#d84315" : "#1b5e20") : PWC[wi % 6], PWC[wi % 6]);
+        if (w.d === date) { const bt = fmt(w.bal); c.font = "900 34px " + F; const bw = c.measureText(bt).width; rr(R - bw - 30, y - 38, bw + 30, 50, 25); c.fillStyle = "#1a0b4d"; c.fill(); c.fillStyle = "#ffea00"; c.textAlign = "right"; c.fillText(bt, R - 15, y); } });
+    y += 50; c.font = "800 28px " + F; c.textAlign = "left"; c.fillStyle = "#cfe3ff"; c.fillText("+ = To Receive · − = To Give", L, y);
     y += 24; c.fillStyle = "#fff"; c.fillRect(L, y, R - L, 3);
-    y += 90; c.font = "900 46px " + F; c.textAlign = "left"; c.fillStyle = "#fff"; c.fillText(payLeftLbl(D.left), L, y);
-    const txt = fmt(Math.abs(D.left)); c.font = "900 54px " + F; const tw = c.measureText(txt).width;
-    rr(R - tw - 44, y - 58, tw + 44, 78, 39); c.fillStyle = D.left > 0 ? "#ff6d00" : "#00c853"; c.fill();
-    c.fillStyle = "#fff"; c.textAlign = "right"; c.fillText(txt, R - 22, y);
+    y += 90; c.font = "900 52px " + F; c.textAlign = "left"; c.fillStyle = "#fff"; c.fillText(payLeftLbl(D.left), L, y);
+    const txt = fmt(Math.abs(D.left)); c.font = "900 62px " + F; const tw = c.measureText(txt).width;
+    rr(R - tw - 52, y - 68, tw + 52, 92, 46); c.fillStyle = D.left > 0 ? "#ff6d00" : "#00c853"; c.fill();
+    c.fillStyle = "#fff"; c.textAlign = "right"; c.fillText(txt, R - 26, y);
     return cv;
 }
 async function sharePayment(i) {
@@ -4620,6 +4723,14 @@ async function resetPasswordAction() {
 <script>
 (function () { var m = document.getElementById("floatingMenuOptions"); if (!m) return;
   m.addEventListener("click", function (e) { var t = e.target; if (t === m || (t.classList && (t.classList.contains("mcols") || t.classList.contains("mcol") || t.classList.contains("msub")))) toggleFloatingMenu(); }); })();
+</script>
+<script>
+// Shift box colour follows the selected shift
+(function(){
+  function sync(){ var e=document.getElementById("shiftSelect"); if(e && e.getAttribute("data-sh")!==e.value) e.setAttribute("data-sh", e.value); }
+  document.addEventListener("change", sync, true);
+  setInterval(sync, 250);
+})();
 </script>
 </body>
 </html>
