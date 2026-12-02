@@ -1095,7 +1095,7 @@ body.onhome .info-row #shiftSelect { max-width: 150px !important; width: 150px !
         <button id="backBtn" class="back-btn" onclick="goBack()" style="display:none;">← Back</button>
         <span class="hdr-name">★ <span id="displayUser">Dream Pro</span></span>
     </div>
-    <button onclick="logout()">Logout 🚪</button>
+    <button onclick="tapLogout()">Logout 🚪</button>
 </div>
 
 <div class="clock-strip" id="clockStrip"><div id="clkTime">00:00:00 AM</div><div id="clkDate">--</div><button type="button" id="clkLockBtn" onclick="tapLock()"></button></div>
@@ -1330,6 +1330,25 @@ body.onhome .info-row #shiftSelect { max-width: 150px !important; width: 150px !
             <div class="admin-section-title" style="color:#ce93d8;">Team Update (one time)</div>
             <div class="note">Adds the team name list to every user and every old entry, so a Main Sub Admin can read only his own team. Do this once, when the new app is installed. It is safe to tap again.</div>
             <button class="admin-btn" style="background:#2e7d32;" id="teamFixBtn" onclick="teamUpdateAction()">Update Team Data</button>
+        </div>
+
+        <div class="admin-row" id="appLockSection">
+            <div class="admin-section-title" style="color:#80deea;">🔐 App Lock (this phone only)</div>
+            <div class="note" id="alStatus"></div>
+            <input type="password" id="alPin1" inputmode="numeric" maxlength="6" placeholder="New PIN (4 to 6 digits)" class="admin-input" autocomplete="off">
+            <input type="password" id="alPin2" inputmode="numeric" maxlength="6" placeholder="Type the PIN again" class="admin-input" autocomplete="off">
+            <button class="admin-btn" style="background:#00838f;" onclick="alSavePin()">Save PIN</button>
+            <button class="admin-btn" style="background:#283593;" onclick="alEnableFp()">👆 Enable Fingerprint</button>
+            <label>Lock again after leaving the app for:</label>
+            <select id="alMin" class="admin-select" onchange="alSaveMin()">
+                <option value="0">Every time</option>
+                <option value="1">1 minute</option>
+                <option value="5">5 minutes</option>
+                <option value="15">15 minutes</option>
+                <option value="60">1 hour</option>
+            </select>
+            <button class="admin-btn" style="background:#c62828;" onclick="alRemove()">Remove App Lock</button>
+            <div class="note">Only on this phone, only for the Main Admin. Sub Admins never see this. If fingerprint does not work in this app, the PIN is used. Forgot the PIN? Tap "Use password instead" on the lock screen and log in again.</div>
         </div>
 
         <div class="admin-row">
@@ -1863,6 +1882,7 @@ async function login() {
     let appErr = null;
     const done = (name, role) => {
         try { localStorage.setItem(SESSION_KEY, JSON.stringify({ user: name, role: role })); } catch (e) {}
+        window.__lockPassed = true;
         try { enterApp(name, role); }
         catch (e) { appErr = e; console.error(e); }       // an error while opening the app is NOT a Firebase problem
     };
@@ -1936,6 +1956,7 @@ async function firstSetup() {
         await b.commit();
         try { localStorage.setItem(SESSION_KEY, JSON.stringify({ user: u, role: "Main Admin" })); } catch (e) {}
         msg.innerText = "";
+        window.__lockPassed = true;
         enterApp(u, "Main Admin");
     } catch (e) {
         fbErr(e);
@@ -4730,6 +4751,150 @@ async function resetPasswordAction() {
   function sync(){ var e=document.getElementById("shiftSelect"); if(e && e.getAttribute("data-sh")!==e.value) e.setAttribute("data-sh", e.value); }
   document.addEventListener("change", sync, true);
   setInterval(sync, 250);
+})();
+</script>
+<style>
+#appLock{position:fixed;inset:0;z-index:2147483000;background:#0d1117;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;font-family:inherit;padding:20px}
+#appLock h2{margin:0 0 6px;font-size:20px}
+#appLock .al-sub{font-size:13px;color:#9aa;margin-bottom:18px;min-height:18px;text-align:center}
+#appLock .al-dots{display:flex;gap:14px;margin-bottom:22px}
+#appLock .al-dots i{width:16px;height:16px;border-radius:50%;border:2px solid #80deea;display:block}
+#appLock .al-dots i.on{background:#80deea}
+#appLock .al-pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}
+#appLock .al-pad button{height:72px;border-radius:50%;border:1px solid #333;background:#1a1f27;color:#fff;font-size:26px;font-weight:700}
+#appLock .al-pad button:active{background:#2a3340}
+#appLock .al-link{margin-top:20px;background:none;border:none;color:#ffd54f;font-size:14px;text-decoration:underline}
+#appLock.shake .al-dots{animation:alshake .3s}
+@keyframes alshake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+</style>
+<div id="appLock">
+  <h2>🔐 Dream Pro</h2>
+  <div class="al-sub" id="alMsg">Enter your PIN</div>
+  <div class="al-dots" id="alDots"><i></i><i></i><i></i><i></i></div>
+  <div class="al-pad" id="alPad"></div>
+  <button class="al-link" id="alFpBtn" style="display:none" onclick="alTryFp()">👆 Use fingerprint</button>
+  <button class="al-link" onclick="alUsePassword()">Use password instead</button>
+</div>
+<script>
+(function(){
+  var K_PIN="dp_al_pin", K_CRED="dp_al_cred", K_MIN="dp_al_min", K_LEN="dp_al_len";
+  var el=function(i){return document.getElementById(i);};
+  var entered="", busy=false, hiddenAt=0, lastTouch=Date.now(), wrong=0;
+  function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return null;}
+  function isMain(){try{return typeof roleK!=="undefined" && roleK==="main" && !!currentUser;}catch(e){return false;}}
+  function enabled(){return !!ls(K_PIN);}
+  function plen(){var n=parseInt(ls(K_LEN),10);return (n>=4&&n<=6)?n:4;}
+  function mins(){var m=parseInt(ls(K_MIN),10);return isNaN(m)?5:m;}
+  async function hash(pin){
+    var str="dp|"+pin;
+    try{var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0");}).join("");}
+    catch(e){var h=5381;for(var i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return "f"+h;}
+  }
+  function b64(buf){return btoa(String.fromCharCode.apply(null,new Uint8Array(buf)));}
+  function unb64(t){var s=atob(t),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a;}
+  function rnd(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return a;}
+
+  // ---- lock screen ----
+  var pad=el("alPad");
+  ["1","2","3","4","5","6","7","8","9","","0","⌫"].forEach(function(k){
+    var b=document.createElement("button");b.type="button";b.textContent=k;
+    if(!k){b.style.visibility="hidden";}
+    b.onclick=function(){press(k);};pad.appendChild(b);
+  });
+  function dots(){var h="",n=plen();for(var i=0;i<n;i++)h+='<i class="'+(i<entered.length?"on":"")+'"></i>';el("alDots").innerHTML=h;}
+  async function press(k){
+    if(busy)return;
+    if(k==="⌫"){entered=entered.slice(0,-1);dots();return;}
+    if(entered.length>=plen())return;
+    entered+=k;dots();
+    if(entered.length===plen()){
+      busy=true;
+      var ok=(await hash(entered))===ls(K_PIN);
+      busy=false;
+      if(ok){unlock();}
+      else{wrong++;entered="";dots();el("alMsg").textContent=wrong>=5?"Too many wrong tries. Use password instead.":"Wrong PIN";var a=el("appLock");a.classList.add("shake");setTimeout(function(){a.classList.remove("shake");},350);}
+    }
+  }
+  function showLock(){
+    if(!isMain()||!enabled())return;
+    entered="";dots();wrong=0;el("alMsg").textContent="Enter your PIN";
+    el("appLock").style.display="flex";
+    el("alFpBtn").style.display=ls(K_CRED)?"inline-block":"none";
+    if(ls(K_CRED))setTimeout(alTryFp,300);
+  }
+  function unlock(){window.__lockPassed=true;el("appLock").style.display="none";entered="";dots();lastTouch=Date.now();}
+  window.alTryFp=async function(){
+    var c=ls(K_CRED);if(!c||!navigator.credentials)return;
+    try{
+      await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:"public-key",id:unb64(c)}],userVerification:"required",timeout:60000}});
+      unlock();
+    }catch(e){el("alMsg").textContent="Fingerprint not accepted. Enter PIN.";}
+  };
+  window.alUsePassword=function(){el("appLock").style.display="none";window.__lockPassed=false;try{logout();}catch(e){location.reload();}};
+  // the Logout button: for the Main Admin with the App Lock ON it only locks (login stays on this phone); everybody else logs out as before
+  window.tapLogout=function(){
+    if(isMain()&&enabled()){showLock();return;}
+    logout();
+  };
+
+  // ---- settings ----
+  window.alRefresh=function(){
+    var st=el("alStatus");if(!st)return;
+    st.textContent="PIN: "+(enabled()?"ON":"not set")+"  ·  Fingerprint: "+(ls(K_CRED)?"ON":"off");
+    var m=el("alMin");if(m)m.value=String(mins());
+  };
+  window.alSavePin=async function(){
+    var a=el("alPin1").value,b=el("alPin2").value;
+    if(!/^\d{4,6}$/.test(a)){alert("PIN must be 4 to 6 digits.");return;}
+    if(a!==b){alert("The two PINs are not the same.");return;}
+    ls(K_PIN,await hash(a));ls(K_LEN,String(a.length));el("alPin1").value="";el("alPin2").value="";
+    window.__lockPassed=true;alRefresh();alert("PIN saved. The app will lock after you leave it.");
+  };
+  window.alSaveMin=function(){ls(K_MIN,el("alMin").value);};
+  window.alEnableFp=async function(){
+    if(!enabled()){alert("First save a PIN.");return;}
+    if(!window.PublicKeyCredential||!navigator.credentials){alert("Fingerprint is not supported in this app. The PIN will be used.");return;}
+    try{
+      var ok=PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable():true;
+      if(!ok){alert("This phone/app cannot use fingerprint here. The PIN will be used.");return;}
+      var cred=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:"Dream Pro"},user:{id:rnd(16),name:"mainadmin",displayName:"Main Admin"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},timeout:60000}});
+      ls(K_CRED,b64(cred.rawId));alRefresh();alert("Fingerprint enabled.");
+    }catch(e){alert("Fingerprint could not be enabled in this app ("+(e&&e.name||"error")+"). The PIN will still work.");}
+  };
+  window.alRemove=function(){
+    if(!confirm("Remove the App Lock from this phone?"))return;
+    ls(K_PIN,null);ls(K_CRED,null);ls(K_LEN,null);alRefresh();
+  };
+
+  // ---- when to lock ----
+  document.addEventListener("visibilitychange",function(){
+    if(!isMain()||!enabled())return;
+    if(document.hidden){hiddenAt=Date.now();}
+    else if(hiddenAt&&(Date.now()-hiddenAt)>=mins()*60000){showLock();}
+  });
+  ["touchstart","click","keydown"].forEach(function(ev){document.addEventListener(ev,function(){lastTouch=Date.now();},true);});
+  setInterval(function(){
+    if(!isMain()||!enabled()||el("appLock").style.display==="flex")return;
+    var m=mins();if(m>0&&Date.now()-lastTouch>m*60000)showLock();
+  },15000);
+  // when the app opens from the saved login (no password typed): lock it
+  var origEnter=window.enterApp;
+  if(typeof origEnter==="function"){
+    window.enterApp=function(){
+      var r=origEnter.apply(this,arguments);
+      try{ if(isMain()&&enabled()&&!window.__lockPassed)showLock(); alRefresh(); }catch(e){}
+      return r;
+    };
+  }
+  // hide the app behind the lock as early as possible on a cold start
+  try{ if(enabled()){var ss=JSON.parse(ls("dp_session_v3")||"null"); if(ss&&ss.role==="Main Admin"){el("appLock").style.display="flex";entered="";dots();el("alFpBtn").style.display=ls(K_CRED)?"inline-block":"none";}} }catch(e){}
+  // never leave the lock on top of the login screen (e.g. saved login expired)
+  setInterval(function(){
+    var ls_=el("loginScreen");
+    if(el("appLock").style.display==="flex"&&!currentUserSafe()&&ls_&&ls_.style.display==="flex")el("appLock").style.display="none";
+  },1000);
+  function currentUserSafe(){try{return currentUser;}catch(e){return "";}}
+  alRefresh();
 })();
 </script>
 </body>
