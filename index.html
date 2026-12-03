@@ -10,6 +10,20 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js">
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<script>
+// opening speed: a phone that already has a saved login shows a plain "Loading..." cover at once (not the login box) until the app is ready
+(function () {
+    try {
+        var s = JSON.parse(localStorage.getItem("dp_session_v3"));
+        if (s && s.user && s.role) {
+            document.documentElement.classList.add("dp-cover");
+            window.dpUncover = function () { document.documentElement.classList.remove("dp-cover"); };
+            setTimeout(window.dpUncover, 25000);      // safety: never stay covered
+        }
+    } catch (e) {}
+    if (!window.dpUncover) window.dpUncover = function () {};
+})();
+</script>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; font-weight: bold; }
 html, body { height: 100%; }
@@ -446,6 +460,10 @@ body.onhome #lockStatusLabel { font-size: 12px; white-space: nowrap; }
 .paste-btn { flex: 0 0 105px; height: 32px; background: linear-gradient(#00acc1, #00838f); color: #fff; border: none; border-radius: 7px; font-size: 14px; font-weight: 900; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,.45); }
 .paste-btn:disabled { background: #444; color: #888; cursor: not-allowed; }
 #pasteBox { scroll-margin-top: 130px; }
+html.dp-cover #splashScreen { display: none !important; }
+html.dp-cover #loginScreen { display: flex !important; }
+html.dp-cover #loginScreen .login-box { display: none; }
+html.dp-cover #loginScreen::after { content: "Loading..."; color: #fff; font-size: 20px; font-weight: 900; letter-spacing: 2px; }
 .paste-box { background: #1a1a1a; border: 2px solid #00acc1; border-radius: 8px; padding: 8px; margin-bottom: 8px; }
 .paste-bar { display: flex; gap: 8px; margin-bottom: 8px; }
 .paste-bar .ok-btn { flex: 1; height: 36px; font-size: 16px; }
@@ -1831,7 +1849,7 @@ window.onload = function () {
     try { sess = JSON.parse(localStorage.getItem(SESSION_KEY)); } catch (e) {}
     const hasSess = !!(sess && sess.user && sess.role);
     if (hasSess) { $("splashScreen").style.display = "none"; $("loginScreen").style.display = "none"; }
-    const showLogin = () => { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} $("loginScreen").style.display = "flex"; };
+    const showLogin = () => { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} window.dpUncover(); $("loginScreen").style.display = "flex"; };
     fbReady(30000).then(async ok => {
         if (!ok) { if (hasSess) showLogin(); return; }
         checkSetup();
@@ -1981,6 +1999,7 @@ function openLogin() {
     setTimeout(() => { sp.style.display = "none"; }, 450);
 }
 function enterApp(user, role) {
+    window.dpUncover();
     syncTime();
     $("splashScreen").style.display = "none";
     currentUser = nu(user);
@@ -2055,6 +2074,7 @@ function logout() {
     db = freshDb(); dayCache = {};
     currentUser = ""; currentRole = ""; roleK = "sub"; pending = [];
     showLockButton(false);
+    window.dpUncover();
     $("loginScreen").style.display = "flex";
     document.body.classList.remove("onhome");
     $("username").value = "";
@@ -3220,12 +3240,15 @@ function saveEntry() {
                     lastErr = err;
                     if (err && err.code === "permission-denied") {
                         // refused: shift locked, number limit reached, or this entry is already on the server from an earlier try (the reply was lost)
+                        // speed: the number's counter is read at the same time as the "already saved?" check (one round trip less)
+                        const pL = loadLimitFor(w.e.type, w.e.number, w.e.shift) ? withTimeout(FB.getDoc(fsDoc("loads", loadKey(w.e.date, w.e.shift, w.e.box, w.e.number))), 8000).then(x => x, () => null) : null;
                         try { const sn = await withTimeout(FB.getDoc(fsDoc("entries", w.e.id)), 8000); if (sn.exists() && !sn.metadata.fromCache) { ok = true; break; } } catch (e2) {}
                         if (spClosed(w.e.type, w.e.number, w.e.shift)) { lastErr = { code: "number-closed" }; break; }
                         try {
                             const lim = loadLimitFor(w.e.type, w.e.number, w.e.shift);
                             if (lim) {
-                                const cs = await withTimeout(FB.getDoc(fsDoc("loads", loadKey(w.e.date, w.e.shift, w.e.box, w.e.number))), 8000);
+                                const cs = pL ? await pL : await withTimeout(FB.getDoc(fsDoc("loads", loadKey(w.e.date, w.e.shift, w.e.box, w.e.number))), 8000);
+                                if (!cs) throw new Error("loads read failed");
                                 const room = lim - (cs.exists() ? (cs.data().cnt || 0) : 0);
                                 if (room <= 0) { lastErr = { code: "number-full" }; break; }
                                 if (room < w.e.count) {
