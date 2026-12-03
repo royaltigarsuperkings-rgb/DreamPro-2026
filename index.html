@@ -1130,7 +1130,7 @@ body.onhome .info-row #shiftSelect { max-width: 150px !important; width: 150px !
             <div id="pasteBox" class="paste-box" style="display:none;">
                 <div class="paste-bar"><button type="button" class="ok-btn" id="pasteOk" onclick="addFromPaste()">✔ OK</button><button type="button" class="paste-close" onclick="closePaste()">✖ Close</button></div>
                 <div id="voiceStat" class="voice-stat"></div>
-                <label class="same-opt"><input type="checkbox" id="sameSplit" checked> 3-digit number + same-digit count (125 55) = 5 Straight + 5 Box</label>
+                <label class="same-opt"><input type="checkbox" id="sameSplit"> 3-digit number + same-digit count (125 55) = 5 Straight + 5 Box</label>
                 <textarea id="pasteText" rows="8" oninput="pasteLiveSoon()" onblur="pasteTidy()" placeholder="Pasted, spoken or photo text appears here. Check it, then tap OK." autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
                 <div id="pasteLines" class="voice-stat" style="color:#80deea; margin:6px 0 0;"></div>
             </div>
@@ -2541,6 +2541,7 @@ function parsePasteText(text) {
         if (!first) { fail(); return; }
         if (first.length === 3) {
             if (header) { fail(); return; }
+            rest = rest.replace(/^(\d{3})\s*\+\s*(?=\d)/, "$1 ");      // 123+5 / 123+5+5 : "+" straight after the number works like a space
             const m = rest.match(re3);
             if (!m || !m[3]) { fail(); return; }
             const n = m[1], c1 = parseInt(m[3], 10), c2 = m[4] ? parseInt(m[4], 10) : 0, isBox = !!(m[2] || m[5]);
