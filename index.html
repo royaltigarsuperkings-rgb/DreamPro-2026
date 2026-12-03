@@ -445,6 +445,7 @@ body.onhome #lockStatusLabel { font-size: 12px; white-space: nowrap; }
 .ok-row .ok-inline { width: auto; flex: 0 0 90px; height: 32px; margin: 0; font-size: 15px; }
 .paste-btn { flex: 0 0 105px; height: 32px; background: linear-gradient(#00acc1, #00838f); color: #fff; border: none; border-radius: 7px; font-size: 14px; font-weight: 900; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,.45); }
 .paste-btn:disabled { background: #444; color: #888; cursor: not-allowed; }
+#pasteBox { scroll-margin-top: 130px; }
 .paste-box { background: #1a1a1a; border: 2px solid #00acc1; border-radius: 8px; padding: 8px; margin-bottom: 8px; }
 .paste-bar { display: flex; gap: 8px; margin-bottom: 8px; }
 .paste-bar .ok-btn { flex: 1; height: 36px; font-size: 16px; }
@@ -3008,25 +3009,48 @@ function retryBad(r) {
     });
     r.bad = still;
 }
+// brings the paste box into view (under the top bar, above the keyboard); repeated because the keyboard opens a moment later
+function showPasteBox() {
+    const b = $("pasteBox");
+    b.style.display = "block";
+    const go = () => { try { b.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { b.scrollIntoView(true); } };
+    go(); setTimeout(go, 300); setTimeout(go, 700);
+}
+// when the keyboard opens (box tapped / long-press Paste), bring the box to the top again so the pasted text stays above the keyboard
+(function () {
+    const again = () => {
+        const b = document.getElementById("pasteBox");
+        if (b && b.style.display !== "none") { try { b.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { b.scrollIntoView(true); } }
+    };
+    const ta = document.getElementById("pasteText");
+    if (ta) ta.addEventListener("focus", () => { setTimeout(again, 350); setTimeout(again, 800); });
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", () => setTimeout(again, 100));
+})();
 function openPaste() {
     if (roleK === "main") return;
     if (blockGuard()) return;
-    $("pasteBox").style.display = "block";
+    showPasteBox();
     $("pasteText").focus();
 }
-// Paste button: reads the copied WhatsApp text straight from the clipboard and adds it to the Pending List.
-// If the browser does not allow reading the clipboard, the paste box opens instead.
-async function pasteNow() {
+// Paste button: opens the paste box (empty if it holds nothing left over) so the new WhatsApp text can be pasted
+// (long-press -> Paste, or the keyboard's Paste option). Then tap OK in the box to add it to the Pending List.
+function pasteNow() {
     if (roleK === "main") return;
     if (blockGuard()) return;
-    let t = "";
-    try { t = await navigator.clipboard.readText(); }
-    catch (e) { openPaste(); toast("Clipboard not allowed here. Long-press and paste in the box, then tap OK."); return; }
-    if (!t || !t.trim()) { toast("Nothing copied. Copy the message from WhatsApp first."); return; }
-    $("pasteText").value = t;
-    addFromPaste();
+    // every time the Paste button is tapped the box starts EMPTY, so old text (earlier paste, voice, photo, unread lines) can never mix with the new numbers
+    const ta = $("pasteText");
+    ta.value = "";
+    try { $("pasteLines").innerHTML = ""; $("voiceStat").innerText = ""; } catch (e) {}
+    showPasteBox();
+    // the newest text on the phone's clipboard is put in the box by itself (needs https + the phone's permission); otherwise long-press -> Paste
+    if (navigator.clipboard && navigator.clipboard.readText) {
+        navigator.clipboard.readText().then(t => {
+            if (t && t.trim()) { ta.value = t; pasteLiveSoon(); }
+        }).catch(() => {});
+    }
+    // the keyboard is NOT opened here: tap the box (long-press -> Paste) only if the text did not come by itself
 }
-function closePaste() { stopVoice(); $("pasteBox").style.display = "none"; try { pasteLiveSoon(); } catch (e) {} }
+function closePaste() { stopVoice(); $("pasteText").value = ""; $("pasteBox").style.display = "none"; try { pasteLiveSoon(); } catch (e) {} }
 // Paste box OK: numbers -> Pending List (not saved yet). Lines that could not be read stay in the box.
 function addFromPaste() {
     if (roleK === "main") return;
