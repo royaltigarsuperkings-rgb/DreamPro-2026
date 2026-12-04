@@ -2502,11 +2502,11 @@ function addToPending() {
     if (msgs.length) alert("Number limit:\n" + msgs.join("\n"));
     if (!adds.length) return;
     adds.forEach((a, i) => pending.push({ pid: "p" + stamp + "_" + i + "_" + Math.random().toString(36).slice(2, 6), shift: shift, type: a.x.f.type, box: a.x.f.label, number: a.x.num, count: a.c, ts: stamp + i }));
-    savePending();
+    savePending(); window.noKbAfterSave = false;
     switchTab(currentTab);          // boxes become empty, ready for the next number
     renderPending();
-    const first = $("in_" + TABS[currentTab].fields[0].id);
-    if (first) first.focus();
+    // keyboard stays closed; it opens only when a number box is tapped
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
 }
 // ---------- PASTE (WhatsApp text -> Pending List) ----------
 // Digits decide the type: 3 digits = Straight/Box, 2 digits = AB/AC/BC, 1 digit = A/B/C.
@@ -3096,7 +3096,7 @@ function addFromPaste() {
             rows.forEach((x, i) => pending.push({ pid: "p" + stamp + "_" + (gi++) + "_" + Math.random().toString(36).slice(2, 6), shift: shift, type: x.type, box: x.box, number: x.number, count: x.count, ts: stamp + off + i }));
             if (rows.length) off += rows.length + 1;      // a gap of 2 in the stamp = a new block
         });
-        savePending();
+        savePending(); window.noKbAfterSave = true;
         renderPending();
         updateLockLabels();
     }
@@ -3188,6 +3188,7 @@ function saveFailed(part, err) {
     }, 400);
 }
 function saveEntry() {
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
     if (roleK === "main") return;
     if (timeGuard()) return;
     if (navigator.onLine === false) { alert("No internet. Entries cannot be saved now. Switch the internet on and tap Save Entry again."); return; }
@@ -3318,8 +3319,8 @@ function saveEntry() {
         if (fullItems.length) msg += "FULL (closed), NOT saved, still in the list - delete with X: " + fullItems.slice(0, 12).join(", ") + ".\n";
         if (cutItems.length) msg += "Count reduced to what was left: " + cutItems.slice(0, 12).join(", ") + ".\n";
         if (msg) alert((okN ? okN + " entries saved.\n\n" : "") + msg); else toast(okN + " entries saved. See Entry List.");
-        const first = $("in_" + TABS[currentTab].fields[0].id);
-        if (first && !first.disabled) first.focus();
+        // keyboard stays closed; it opens only when a number box is tapped
+        try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
     })();
 }
 async function teamUpdateAction() {
