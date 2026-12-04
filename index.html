@@ -11,6 +11,34 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js">
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
 <script>
+// ---- App's own message boxes (replace the browser's alert / confirm, which show the web address on top) ----
+(function () {
+    var queue = [], showing = false, css = document.createElement("style");
+    css.textContent = "#dpMsgBg{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.65);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}" +
+        "#dpMsgBox{background:#2b2b2b;color:#fff;border-radius:16px;padding:20px 20px 12px;width:100%;max-width:420px;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 8px 30px rgba(0,0,0,.7);font-family:inherit}" +
+        "#dpMsgTxt{font-size:17px;line-height:1.45;white-space:pre-line;word-break:break-word;overflow-y:auto;padding-bottom:14px}" +
+        "#dpMsgBtns{display:flex;justify-content:flex-end;gap:10px}" +
+        "#dpMsgBtns button{background:none;border:none;color:#81c784;font-size:17px;font-weight:900;padding:12px 18px;cursor:pointer;border-radius:8px}" +
+        "#dpMsgBtns button:active{background:rgba(255,255,255,.12)}";
+    (document.head || document.documentElement).appendChild(css);
+    function next() {
+        if (showing || !queue.length) return;
+        var q = queue.shift(); showing = true;
+        try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
+        var bg = document.createElement("div"); bg.id = "dpMsgBg";
+        var box = document.createElement("div"); box.id = "dpMsgBox";
+        var tx = document.createElement("div"); tx.id = "dpMsgTxt"; tx.textContent = String(q.msg);
+        var bt = document.createElement("div"); bt.id = "dpMsgBtns";
+        function done(v) { if (bg.parentNode) bg.parentNode.removeChild(bg); showing = false; try { q.cb(v); } catch (e) {} next(); }
+        if (q.ask) { var c = document.createElement("button"); c.type = "button"; c.textContent = "Cancel"; c.onclick = function () { done(false); }; bt.appendChild(c); }
+        var o = document.createElement("button"); o.type = "button"; o.textContent = "OK"; o.onclick = function () { done(true); }; bt.appendChild(o);
+        box.appendChild(tx); box.appendChild(bt); bg.appendChild(box); document.body.appendChild(bg);
+    }
+    window.dpConfirm = function (msg) { return new Promise(function (res) { queue.push({ msg: msg, ask: true, cb: res }); next(); }); };
+    window.alert = function (msg) { queue.push({ msg: msg, ask: false, cb: function () {} }); next(); };
+})();
+</script>
+<script>
 // opening speed: a phone that already has a saved login shows a plain "Loading..." cover at once (not the login box) until the app is ready
 (function () {
     try {
@@ -1955,7 +1983,7 @@ async function firstSetup() {
     if (!u) { msg.innerText = "Type the Main Admin username and a password above first."; return; }
     if (u.indexOf("/") >= 0 || u === "." || u === "..") { msg.innerText = "Username cannot contain /"; return; }
     if (p.length < 6) { msg.innerText = "Password must be at least 6 characters."; return; }
-    if (!confirm("Create '" + u + "' as the Main Admin?\n\nThis can be done only once.")) return;
+    if (!await dpConfirm("Create '" + u + "' as the Main Admin?\n\nThis can be done only once.")) return;
     msg.innerText = "Setting up...";
     try {
         if (!(await fbReady(25000))) { msg.innerText = "Firebase could not load. Check the internet connection."; return; }
@@ -2250,10 +2278,10 @@ function lockButtonTarget() {
     const left = SHIFTS.filter(s => mins < lockMin(t, s.code)).sort((a, b) => lockMin(t, a.code) - lockMin(t, b.code));
     return { date: t, shift: (left[0] || SHIFTS[SHIFTS.length - 1]).code };
 }
-function tapLock() {
+async function tapLock() {
     if (roleK !== "main") return;
     const x = lockButtonTarget(), want = !ruleLocked(x.date, x.shift);
-    if (!confirm(shiftObj(x.shift).label + " · " + showDate(x.date) + "\n\n" + (want ? "LOCK" : "UNLOCK") + " this shift for ALL users?")) return;
+    if (!await dpConfirm(shiftObj(x.shift).label + " · " + showDate(x.date) + "\n\n" + (want ? "LOCK" : "UNLOCK") + " this shift for ALL users?")) return;
     setLock(x.date, x.shift, want);
 }
 let lockBtnSig = "";
@@ -2279,7 +2307,7 @@ function renderLockTimes() {
     const keys = Object.keys(db.lockTimes || {}).filter(k => k.split("|")[0] >= t).sort();
     $("ltList").innerHTML = keys.map(k => { const p = k.split("|"); return `<div class="ld-row"><span>${esc(shiftObj(p[1]).label)} → ${clockText(db.lockTimes[k])}<small>${showDate(p[0])}</small></span><button type="button" class="pend-del" onclick="removeLockTime('${p[0]}','${p[1]}')">Remove</button></div>`; }).join("");
 }
-function saveLockTimeAction() {
+async function saveLockTimeAction() {
     if (roleK !== "main") return;
     if (timeGuard()) return;
     const date = $("ltDate").value, shift = $("ltShift").value, v = $("ltTime").value;
@@ -2288,7 +2316,7 @@ function saveLockTimeAction() {
     if (min > normal) { alert("The time must be " + clockText(normal) + " or earlier for this shift. (Check AM / PM.)"); return; }
     if (date === todayKey() && min <= istMins()) { alert("This time has already passed today. To lock now, use the button beside the clock."); return; }
     if (db.lockOv[key] === "locked") { alert("This shift is already locked. Unlock it first."); return; }
-    if (!confirm(shiftObj(shift).label + " · " + showDate(date) + "\n\nLock automatically at " + clockText(min) + " ?")) return;
+    if (!await dpConfirm(shiftObj(shift).label + " · " + showDate(date) + "\n\nLock automatically at " + clockText(min) + " ?")) return;
     if (db.lockOv[key] === "open") { delete db.lockOv[key]; FB.deleteDoc(fsDoc("locks", dayDocId(date, shift))).catch(fbErr); }      // an old "open" mark would cancel the timer
     if (!db.lockTimes) db.lockTimes = {};
     const before = db.lockTimes[key];
@@ -2300,9 +2328,9 @@ function saveLockTimeAction() {
     audit("Lock time set", shiftObj(shift).label + " · " + showDate(date) + " · " + clockText(min));
     refreshAll();
 }
-function removeLockTime(date, shift) {
+async function removeLockTime(date, shift) {
     if (roleK !== "main") return;
-    if (!confirm("Remove the lock time of " + shiftObj(shift).label + " · " + showDate(date) + " ?\nThe normal time " + clockText(shiftObj(shift).lock) + " will apply.")) return;
+    if (!await dpConfirm("Remove the lock time of " + shiftObj(shift).label + " · " + showDate(date) + " ?\nThe normal time " + clockText(shiftObj(shift).lock) + " will apply.")) return;
     delete db.lockTimes[date + "|" + shift];
     FB.deleteDoc(fsDoc("locks", "lt_" + dayDocId(date, shift))).catch(fbErr);
     audit("Lock time removed", shiftObj(shift).label + " · " + showDate(date));
@@ -3055,6 +3083,7 @@ function openPaste() {
 }
 // Paste button: opens the paste box (empty if it holds nothing left over) so the new WhatsApp text can be pasted
 // (long-press -> Paste, or the keyboard's Paste option). Then tap OK in the box to add it to the Pending List.
+document.addEventListener("visibilitychange", function () { if (document.hidden) window.dpLeft = true; });
 function pasteNow() {
     if (roleK === "main") return;
     if (blockGuard()) return;
@@ -3064,11 +3093,11 @@ function pasteNow() {
     try { $("pasteLines").innerHTML = ""; $("voiceStat").innerText = ""; } catch (e) {}
     showPasteBox();
     // the newest text on the phone's clipboard is put in the box by itself (needs https + the phone's permission); otherwise long-press -> Paste
-    if (navigator.clipboard && navigator.clipboard.readText) {
+    if (navigator.clipboard && navigator.clipboard.readText && (!window.dpStale || window.dpLeft)) {
         navigator.clipboard.readText().then(t => {
-            // the clipboard text that was put in the box last time is NOT put in again (phones cannot tell new from old); a different text always comes by itself
-            let last = ""; try { last = localStorage.getItem("dpLastClip") || ""; } catch (e) {}
-            if (t && t.trim() && t.trim() !== last) { ta.value = t; pasteLiveSoon(); try { localStorage.setItem("dpLastClip", t.trim()); } catch (e) {} }
+            // After an OK, the clipboard still holds the OLD text. A new text can only be copied by leaving the app (WhatsApp),
+            // so the clipboard is put in the box only if the app was left since the last OK - same text copied again also works.
+            if (t && t.trim()) { ta.value = t; window.dpStale = false; pasteLiveSoon(); }
         }).catch(() => {});
     }
     // the keyboard is NOT opened here: tap the box (long-press -> Paste) only if the text did not come by itself
@@ -3110,19 +3139,20 @@ function addFromPaste() {
         return;
     }
     $("pasteText").value = "";
+    window.dpStale = true; window.dpLeft = false;      // the clipboard still has this text: do not auto-paste it again
     closePaste();
     toast(r.rows.length + " entries added to the list." + (sp.n ? " (" + sp.n + " line(s) like 12555 / 125 55 were corrected.)" : "") + (r.clamped ? " (A count above 100 was set to 100.)" : ""));
 }
-function deleteAllPending() {
+async function deleteAllPending() {
     if (!pending.length) return;
-    if (!confirm("Delete all " + pending.length + " numbers in the list?")) return;
+    if (!await dpConfirm("Delete all " + pending.length + " numbers in the list?")) return;
     pending = [];
     savePending();
     renderPending();
     updateLockLabels();
 }
-function deletePending(pid) {
-    if (!confirm("Delete this number?")) return;
+async function deletePending(pid) {
+    if (!await dpConfirm("Delete this number?")) return;
     pending = pending.filter(p => p.pid !== pid);
     savePending();
     renderPending();
@@ -3327,7 +3357,7 @@ function saveEntry() {
 }
 async function teamUpdateAction() {
     if (roleK !== "main") return;
-    if (!confirm("Update the team data of all users and all old entries now? Keep the internet on until it finishes.")) return;
+    if (!await dpConfirm("Update the team data of all users and all old entries now? Keep the internet on until it finishes.")) return;
     const btn = $("teamFixBtn"); btn.disabled = true;
     try {
         btn.innerText = "Updating users...";
@@ -3355,14 +3385,14 @@ async function teamUpdateAction() {
         alert("Could not finish: " + (e && e.code ? e.code : e) + "\nCheck that the TRANSITION rules are published, then tap again.");
     } finally { btn.disabled = false; btn.innerText = "Update Team Data"; }
 }
-function deleteEntry(id) {
+async function deleteEntry(id) {
     const e = db.entries.find(x => x.id === id);
     if (!e) return;
     const c = canDeleteEntry(e);
     if (!c.show) { alert("You cannot delete this entry."); return; }
     if (blockGuard()) return;
     if (!c.enabled) { alert("Locked. Entries cannot be deleted after the shift time."); return; }
-    if (!confirm("Delete this entry?")) return;
+    if (!await dpConfirm("Delete this entry?")) return;
     bumpLoad(e, -e.count);
     db.entries = db.entries.filter(x => x.id !== id);
     lastSaved = lastSaved.filter(x => x !== id);
@@ -3863,14 +3893,14 @@ function writeLedger(rec) {
     if (db.ledgerErr) { try { localStorage.setItem(LOCAL_LEDGER, JSON.stringify(db.ledger)); } catch (e) {} return; }      // no Firebase permission yet: keep it on this phone
     FB.setDoc(fsDoc("ledger", rec.date + "_" + rec.owner), rec).catch(e => { console.error(e); alert("Could not save the payment. Check the connection."); });
 }
-function savePayment(i, sign) {
+async function savePayment(i, sign) {
     if (roleK !== "main") return;
     sign = sign === -1 ? -1 : 1;
     const o = _bonusOwners[i], inp = document.querySelector(".screen-panel.active #payIn_" + i);
     const v0 = Math.round(parseFloat(String(inp ? inp.value : "").replace(/,/g, "")) * 100) / 100;
     if (!o || isNaN(v0) || v0 <= 0) { alert("Type the amount (a plain number, no minus sign)."); return; }
     const v = v0 * sign;
-    if (!confirm((sign > 0 ? "Save " + fmt(v) + " RECEIVED from " + o.toUpperCase() : "Save " + fmt(v0) + " ADVANCE to " + o.toUpperCase() + " (he now owes you this more)") + " for " + showDate(_payDate) + "?")) return;
+    if (!await dpConfirm((sign > 0 ? "Save " + fmt(v) + " RECEIVED from " + o.toUpperCase() : "Save " + fmt(v0) + " ADVANCE to " + o.toUpperCase() + " (he now owes you this more)") + " for " + showDate(_payDate) + "?")) return;
     const old = ledgerDoc(o, _payDate), pays = (old && old.pays ? old.pays.slice() : []).concat([{ a: v, t: Date.now() }]);
     const due = Math.round(bonusTotals(bonusRows(o, _payDate, "ALL", _paySrc)).pay * 100) / 100;
     writeLedger({ date: _payDate, owner: o, due: due, pays: pays, paid: Math.round(pays.reduce((a, p) => a + p.a, 0) * 100) / 100, ts: Date.now() });
@@ -3879,12 +3909,12 @@ function savePayment(i, sign) {
     toast(fmt(v0) + (sign > 0 ? " received from " : " advance to ") + o.toUpperCase());
     refreshAll(); if (curPanel === "panelSearch" && searchMode === "bonus") runSearch();
 }
-function undoPayment(i) {
+async function undoPayment(i) {
     if (roleK !== "main") return;
     const o = _bonusOwners[i], old = ledgerDoc(o, _payDate);
     if (!old || !old.pays || !old.pays.length) { alert("No payment saved for this day."); return; }
     const last = old.pays[old.pays.length - 1];
-    if (!confirm("Remove the last payment " + fmt(last.a) + " of " + o.toUpperCase() + "?")) return;
+    if (!await dpConfirm("Remove the last payment " + fmt(last.a) + " of " + o.toUpperCase() + "?")) return;
     const pays = old.pays.slice(0, -1);
     writeLedger({ date: _payDate, owner: o, due: old.due || 0, pays: pays, paid: Math.round(pays.reduce((a, p) => a + p.a, 0) * 100) / 100, ts: Date.now() });
     refreshAll(); if (curPanel === "panelSearch" && searchMode === "bonus") runSearch();
@@ -4254,7 +4284,7 @@ function pendingText(ps, comp) {
     if (!comp.length) p.push("Complimentary");
     return p;
 }
-function publishResultsAction() {
+async function publishResultsAction() {
     if (!isPriv()) return;
     if (curShift() === "ALL") { alert("Select one shift first."); return; }
     const shift = curShift(), key = selDate + "|" + shift;
@@ -4276,8 +4306,8 @@ function publishResultsAction() {
     if (!ps.some(Boolean) && !comp.length) { alert("Type at least one prize number to publish."); return; }
     const complete = ps.every(Boolean) && comp.length > 0;
     const pend = pendingText(ps, comp);
-    if (!confirm("Publish result for\n" + shiftObj(shift).label + " · " + showDate(selDate) + " ?" + (pend.length ? "\n\nStill pending: " + pend.join(", ") + "\n(The shift stays LOCKED until everything is published.)" : ""))) return;
-    if (hasOld && old.complete !== false && !confirm("Result already published for this shift. Overwrite?")) return;
+    if (!await dpConfirm("Publish result for\n" + shiftObj(shift).label + " · " + showDate(selDate) + " ?" + (pend.length ? "\n\nStill pending: " + pend.join(", ") + "\n(The shift stays LOCKED until everything is published.)" : ""))) return;
+    if (hasOld && old.complete !== false && !await dpConfirm("Result already published for this shift. Overwrite?")) return;
     const rdoc = { date: selDate, shift: shift, prizes: ps, comp: comp, published: true, complete: complete };
     db.results[key] = rdoc;
     if (complete) delete db.lockOv[key];      // full result published: the shift returns to its normal rule (unlocked)
@@ -4315,8 +4345,8 @@ async function publishPastResultAction() {
         if (!ps.some(Boolean) && !comp.length) { alert("Type at least one prize number to publish."); return; }
         const complete = ps.every(Boolean) && comp.length > 0;
         const pend = pendingText(ps, comp);
-        if (!confirm("Publish result for\n" + shiftObj(shift).label + " · " + showDate(date) + " " + weekday(date) + " ?" + (pend.length ? "\n\nStill pending: " + pend.join(", ") : ""))) return;
-        if (hasOld && od.complete !== false && !confirm("A result is already published for this shift and date.\n\nOverwrite it?")) return;
+        if (!await dpConfirm("Publish result for\n" + shiftObj(shift).label + " · " + showDate(date) + " " + weekday(date) + " ?" + (pend.length ? "\n\nStill pending: " + pend.join(", ") : ""))) return;
+        if (hasOld && od.complete !== false && !await dpConfirm("A result is already published for this shift and date.\n\nOverwrite it?")) return;
         const rdoc = { date: date, shift: shift, prizes: ps, comp: comp, published: true, complete: complete };
         await FB.setDoc(fsDoc("results", rid), rdoc);
         if (complete) FB.deleteDoc(fsDoc("locks", rid)).catch(console.error);
@@ -4332,12 +4362,12 @@ async function publishPastResultAction() {
     } finally { busy = false; }
 }
 
-function deleteResultAction() {
+async function deleteResultAction() {
     if (!isPriv()) return;
     if (curShift() === "ALL") { alert("Select one shift first."); return; }
     const shift = curShift(), key = selDate + "|" + shift, res = db.results[key];
     if (!res || !res.published) { alert("No published result to delete for this shift and date."); return; }
-    if (!confirm("Delete the published result for\n" + shiftObj(shift).label + " · " + showDate(selDate) + " ?\n\nWinners and settlement for this shift will clear until you publish the correct result again.")) return;
+    if (!await dpConfirm("Delete the published result for\n" + shiftObj(shift).label + " · " + showDate(selDate) + " ?\n\nWinners and settlement for this shift will clear until you publish the correct result again.")) return;
     delete db.results[key];
     FB.deleteDoc(fsDoc("results", dayDocId(selDate, shift))).catch(fbErr);
     audit("Result deleted", shiftObj(shift).label + " · " + showDate(selDate) + " · was " + res.prizes.map(x => x || "-").join("-"));
@@ -4489,7 +4519,7 @@ async function rebuildLoads() {
     return ks.length;
 }
 const NL_DIGITS = { "1D": 1, "2D": 2, "3D": 3, "Box": 3 };
-function saveNumLimitAction(close) {
+async function saveNumLimitAction(close) {
     if (roleK !== "main" || busy) return;
     const type = $("nlType").value, shSel = $("nlShift").value, shArr = shSel === "ALL" ? [] : [shSel], shTxt = shSel === "ALL" ? "EVERY shift" : shiftObj(shSel).label, n = NL_DIGITS[type], vs = $("nlVal").value.trim(), v = (close || vs === "") ? 0 : parseInt(vs, 10);
     const nums = [];
@@ -4501,7 +4531,7 @@ function saveNumLimitAction(close) {
     if (bad) { alert(type + " needs " + n + "-digit numbers. Wrong: " + bad); return; }
     if (!nums.length) { alert("Type at least one number."); return; }
     if (isNaN(v) || v < 0) { alert("Type the limit as a plain number."); return; }
-    if (close && !confirm("Close " + nums.length + " number(s) of " + type + " in " + shTxt + " (every day)?\n\n" + nums.slice(0, 20).join(", "))) return;
+    if (close && !await dpConfirm("Close " + nums.length + " number(s) of " + type + " in " + shTxt + " (every day)?\n\n" + nums.slice(0, 20).join(", "))) return;
     busy = true;
     (async () => {
         try {
@@ -4521,14 +4551,14 @@ function saveNumLimitAction(close) {
         finally { busy = false; }
     })();
 }
-function delNumLimit(k) {
+async function delNumLimit(k) {
     if (roleK !== "main") return;
-    if (!confirm("Remove the special limit of " + k.replace("_", " ") + "? The normal limit applies again.")) return;
+    if (!await dpConfirm("Remove the special limit of " + k.replace("_", " ") + "? The normal limit applies again.")) return;
     FB.deleteDoc(fsDoc("locks", "nl_" + k)).then(() => { if (db.nlims) delete db.nlims[k]; toast("Removed"); audit("Special number limit removed", k.replace("_", " ")); refreshAll(); }).catch(e => { console.error(e); alert("Could not remove (" + (e && e.code ? e.code : e) + ")."); });
 }
 async function rebuildLoadsAction() {
     if (roleK !== "main" || busy) return;
-    if (!confirm("Recount every number (today and later) from the saved entries? Do this when few people are entering.")) return;
+    if (!await dpConfirm("Recount every number (today and later) from the saved entries? Do this when few people are entering.")) return;
     busy = true;
     try { const n = await rebuildLoads(); toast("Counted " + n + " numbers."); audit("Number counters rebuilt", n + " numbers"); }
     catch (e) { console.error(e); alert("Could not recount (" + (e && e.code ? e.code : e) + "). Check that the new Firebase rules are published."); }
@@ -4556,10 +4586,10 @@ async function writeLimits(mut, msg) {
 }
 function saveLimitsAction() { writeLimits(null, "Limits saved"); }
 // which = "ALL" or a shift code; want = true (ON) / false (OFF)
-function setLimitState(which, want) {
+async function setLimitState(which, want) {
     if (roleK !== "main") return;
     const name = which === "ALL" ? "ALL shifts" : shiftObj(which).label;
-    if (!confirm(want ? "Turn the Number Limit ON for " + name + "?\n\nThe limits typed above, the ALL limit and the special numbers start working at once, for everybody." : "Turn the Number Limit OFF for " + name + "?\n\nNothing will be limited or closed in " + name + " (the numbers and limits stay saved).")) return;
+    if (!await dpConfirm(want ? "Turn the Number Limit ON for " + name + "?\n\nThe limits typed above, the ALL limit and the special numbers start working at once, for everybody." : "Turn the Number Limit OFF for " + name + "?\n\nNothing will be limited or closed in " + name + " (the numbers and limits stay saved).")) return;
     writeLimits(d => {
         if (which === "ALL") { d.on = !!want; d.son = {}; }
         else d.son[which] = !!want;
@@ -4655,13 +4685,13 @@ function onBlockTargetChange() {
 // A user has only one state at a time: Active, Entry Block or Full Block.
 function toggleBlockAction() { changeBlock("full"); }
 function toggleEntryBlockAction() { changeBlock("entry"); }
-function changeBlock(kind) {
+async function changeBlock(kind) {
     if (roleK !== "main") return;
     const t = $("blockTarget").value, usr = db.users.find(x => x.username === t);
     if (!usr || roleKey(usr.role) === "main") { alert("Select a user."); return; }
     const on = kind === "full" ? !usr.blocked : !(usr.entryBlocked && !usr.blocked);
     const name = kind === "full" ? "Full Block" : "Entry Block";
-    if (!confirm((on ? name : "Unblock") + " : " + t.toUpperCase() + " (" + usr.role + ") ?")) return;
+    if (!await dpConfirm((on ? name : "Unblock") + " : " + t.toUpperCase() + " (" + usr.role + ") ?")) return;
     const before = { blocked: !!usr.blocked, entryBlocked: !!usr.entryBlocked };
     const next = { blocked: on && kind === "full", entryBlocked: on && kind === "entry" };
     Object.assign(usr, next);
@@ -4912,8 +4942,8 @@ async function resetPasswordAction() {
       ls(K_CRED,b64(cred.rawId));alRefresh();alert("Fingerprint enabled.");
     }catch(e){alert("Fingerprint could not be enabled in this app ("+(e&&e.name||"error")+"). The PIN will still work.");}
   };
-  window.alRemove=function(){
-    if(!confirm("Remove the App Lock from this phone?"))return;
+  window.alRemove=async function(){
+    if(!await dpConfirm("Remove the App Lock from this phone?"))return;
     ls(K_PIN,null);ls(K_CRED,null);ls(K_LEN,null);alRefresh();
   };
 
