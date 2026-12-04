@@ -3066,9 +3066,9 @@ function pasteNow() {
     // the newest text on the phone's clipboard is put in the box by itself (needs https + the phone's permission); otherwise long-press -> Paste
     if (navigator.clipboard && navigator.clipboard.readText) {
         navigator.clipboard.readText().then(t => {
-            // old text is normally cleared from the clipboard after OK; only if that clearing failed, the same old text is skipped
+            // the clipboard text that was put in the box last time is NOT put in again (phones cannot tell new from old); a different text always comes by itself
             let last = ""; try { last = localStorage.getItem("dpLastClip") || ""; } catch (e) {}
-            if (t && t.trim() && t.trim() !== last) { ta.value = t; pasteLiveSoon(); }
+            if (t && t.trim() && t.trim() !== last) { ta.value = t; pasteLiveSoon(); try { localStorage.setItem("dpLastClip", t.trim()); } catch (e) {} }
         }).catch(() => {});
     }
     // the keyboard is NOT opened here: tap the box (long-press -> Paste) only if the text did not come by itself
@@ -3110,9 +3110,6 @@ function addFromPaste() {
         return;
     }
     $("pasteText").value = "";
-    // old WhatsApp text is cleared from the clipboard; if the phone refuses, the old text is remembered and skipped next time
-    try { localStorage.removeItem("dpLastClip"); } catch (e) {}
-    try { navigator.clipboard.writeText("").catch(() => { try { localStorage.setItem("dpLastClip", txt.trim()); } catch (e) {} }); } catch (e) { try { localStorage.setItem("dpLastClip", txt.trim()); } catch (e2) {} }
     closePaste();
     toast(r.rows.length + " entries added to the list." + (sp.n ? " (" + sp.n + " line(s) like 12555 / 125 55 were corrected.)" : "") + (r.clamped ? " (A count above 100 was set to 100.)" : ""));
 }
