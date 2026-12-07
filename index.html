@@ -1780,7 +1780,7 @@ function syncPresenceListener() {
 function stopListeners() { stopPresenceListener(); unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = []; }
 function startListeners(isRetry) {
     if (!isRetry) listenRetried = false;
-    stopListeners();
+    stopListeners(); window.dpEntFresh = false;
     if (!window.FB) { window.addEventListener("fb-ready", () => { if (currentUser) startListeners(); }, { once: true }); return; }
     const t = todayKey();       // only today and later is kept live; older days are loaded through Search
     unsubs.push(FB.onSnapshot(fsCol("users"), snap => { db.users = snap.docs.map(d => d.data()); scheduleRefresh(); }, lerr("users")));
@@ -1794,7 +1794,7 @@ function startListeners(isRetry) {
             scheduleRefresh();
         }, lerr("my entries"))));
     } else {
-        unsubs.push(FB.onSnapshot(FB.query(fsCol("entries"), FB.where("date", ">=", t)), snap => { db.entries = snap.docs.map(d => d.data()); scheduleRefresh(); }, lerr("entries")));
+        unsubs.push(FB.onSnapshot(FB.query(fsCol("entries"), FB.where("date", ">=", t)), snap => { db.entries = snap.docs.map(d => d.data()); window.dpEntFresh = !snap.metadata.fromCache; scheduleRefresh(); }, lerr("entries")));
     }
     unsubs.push(FB.onSnapshot(FB.query(fsCol("results"), FB.where("date", ">=", t)), snap => {
         const r = {}; snap.docs.forEach(d => { const x = d.data(); r[x.date + "|" + x.shift] = x; }); db.results = r; scheduleRefresh();
@@ -2567,11 +2567,11 @@ function addToPending() {
     pending.forEach(q => { if (q.shift === shift) { const k = loadKey(tgd, q.shift, q.box, q.number); extra[k] = (extra[k] || 0) + q.count; } });
     r.rows.forEach(x => {
         const k = loadKey(tgd, shift, x.f.label, x.num), room = loadRoom(tgd, shift, x.f.type, x.f.label, x.num, extra[k] || 0);
-        if (room <= 0) { msgs.push(x.f.label + " " + x.num + " : FULL (closed)"); return; }
-        let c = x.c; if (c > room) { msgs.push(x.f.label + " " + x.num + " : only " + room + " left, count set to " + room); c = room; }
+        if (room <= 0) { msgs.push(x.f.label + " " + x.num + " : FULL (closed)"); adds.push({ x: x, c: x.c }); return; }
+        let c = x.c; if (c > room) { msgs.push(x.f.label + " " + x.num + " : only " + room + " left (count " + c + ")"); }
         extra[k] = (extra[k] || 0) + c; adds.push({ x: x, c: c });
     });
-    if (msgs.length) alert("Number limit:\n" + msgs.join("\n"));
+    if (msgs.length) alert("Number limit:\nThese are added to the Pending List but will NOT be saved (over the limit):\n" + msgs.join("\n"));
     if (!adds.length) return;
     adds.forEach((a, i) => pending.push({ pid: "p" + stamp + "_" + i + "_" + Math.random().toString(36).slice(2, 6), shift: shift, type: a.x.f.type, box: a.x.f.label, number: a.x.num, count: a.c, ts: stamp + i }));
     savePending(); window.noKbAfterSave = false;
@@ -3311,7 +3311,7 @@ function saveEntry() {
     const meRec = db.users.find(x => x.username === currentUser);
     if (!meRec) { alert("The user list is not loaded yet. Wait a moment and tap Save Entry again."); return; }
     const myChain = Array.isArray(meRec.chain) && meRec.chain.length ? meRec.chain : computeChain(currentUser);
-    const stamp = Date.now(), targets = {}, writes = [], savedPids = new Set(), lockedShifts = [], fullItems = [], cutItems = [], addedLoad = {};   // writes: { e: entry, p: pending item }
+    const stamp = Date.now(), targets = {}, writes = [], savedPids = new Set(), lockedShifts = [], fullItems = [], cutItems = [], overItems = [], addedLoad = {};   // writes: { e: entry, p: pending item }
     let k = 0, lastDate = null;
     pending.forEach(p => {
         if (!targets[p.shift]) targets[p.shift] = entryTarget(p.shift);
@@ -3319,14 +3319,14 @@ function saveEntry() {
         if (tg.locked) { if (!lockedShifts.includes(p.shift)) lockedShifts.push(p.shift); return; }
         const lk = loadKey(tg.date, p.shift, p.box, p.number), room = loadRoom(tg.date, p.shift, p.type, p.box, p.number, addedLoad[lk] || 0);
         if (room <= 0) { fullItems.push(p.box + " " + p.number); return; }
-        let cnt = p.count; if (cnt > room) { cutItems.push(p.box + " " + p.number + " (" + p.count + " -> " + room + ")"); cnt = room; }
+        let cnt = p.count; if (cnt > room) { overItems.push(p.box + " " + p.number + " (" + p.count + ", only " + room + " left)"); return; }
         addedLoad[lk] = (addedLoad[lk] || 0) + cnt;
         const fin = calc(p.type, cnt, currentUser);
         writes.push({ p: p, e: { id: "e" + p.pid, user: currentUser, date: tg.date, shift: p.shift, type: p.type, box: p.box,
             number: p.number, count: cnt, total: fin.total, comm: fin.comm, net: fin.net, ts: p.ts || (stamp + k), uid: AU.auth.currentUser.uid, chain: myChain } });
         savedPids.add(p.pid); lastDate = tg.date; k++;
     });
-    if (!writes.length) { alert(fullItems.length ? "These numbers are FULL (closed), nothing was saved:\n" + fullItems.slice(0, 12).join(", ") + "\nDelete them from the list with X." : "Shift is locked. It opens again after the result is published. Your list is kept."); return; }
+    if (!writes.length) { alert((fullItems.length || overItems.length) ? "Nothing was saved. These stay in the Pending List (limit reached):\n" + fullItems.concat(overItems).slice(0, 12).join(", ") + "\nDelete them from the list with X." : "Shift is locked. It opens again after the result is published. Your list is kept."); return; }
     // The server (Firestore rules) re-checks the shift lock with ITS OWN clock and stamps the real save time (st).
     // Small batches: each entry makes the rules read the lock / result documents (Firestore limits these reads per batch).
     // v18: entries are sent ONE BY ONE. An entry leaves the Pending List and enters the Entry List ONLY after the server confirms it.
@@ -3364,12 +3364,7 @@ function saveEntry() {
                                 if (!cs) throw new Error("loads read failed");
                                 const room = lim - (cs.exists() ? (cs.data().cnt || 0) : 0);
                                 if (room <= 0) { lastErr = { code: "number-full" }; break; }
-                                if (room < w.e.count) {
-                                    cutItems.push(w.e.box + " " + w.e.number + " (" + w.e.count + " -> " + room + ")");
-                                    const f2 = calc(w.e.type, room, currentUser);
-                                    w.e = Object.assign({}, w.e, { count: room, total: f2.total, comm: f2.comm, net: f2.net });
-                                    continue;
-                                }
+                                if (room < w.e.count) { lastErr = { code: "number-over-limit" }; break; }
                             }
                         } catch (e3) {}
                         break;
@@ -3429,7 +3424,7 @@ function saveEntry() {
         if (bad.length) msg += bad.length + " entries were NOT saved (the server refused them). They are still in the Pending List:\n" + bad.slice(0, 8).join("\n") + "\n\n";
         if (lockedShifts.length) msg += "Still in the list (shift locked): " + lockedShifts.map(c => shiftObj(c).label).join(", ") + ".\n";
         if (fullItems.length) msg += "FULL (closed), NOT saved, still in the list - delete with X: " + fullItems.slice(0, 12).join(", ") + ".\n";
-        if (cutItems.length) msg += "Count reduced to what was left: " + cutItems.slice(0, 12).join(", ") + ".\n";
+        if (overItems.length) msg += "Over the limit, NOT saved, still in the list - delete with X: " + overItems.slice(0, 12).join(", ") + ".\n";
         if (msg) alert((okN ? okN + " entries saved.\n\n" : "") + msg); else toast(okN + " entries saved. See Entry List.");
         // keyboard stays closed; it opens only when a number box is tapped
         try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
@@ -4233,9 +4228,30 @@ async function plLoadSaved(days, force) {
         need.forEach(d => { daySumTried[d] = true; });
     }
 }
+// v107: when a day's results are all published, the Main Admin's phone keeps that day's entries (already loaded live, NO extra read).
+// Next day the day summary is made from this copy: no Firebase read of the entries. Refreshed if the entries or results of that day change.
+var plKept = {};
+function plKeepDays() {
+    if (roleK !== "main" || !window.dpEntFresh) return;
+    const t = todayKey();
+    for (let i = 0; i < 3; i++) {
+        const d = addDays(t, i);
+        if (!resultsDone(db.results, d)) continue;
+        const list = db.entries.filter(e => e.date === d);
+        if (!list.length) continue;
+        const rs = {}; SHIFTS.forEach(sh => { const x = db.results[d + "|" + sh.code]; if (x) rs[d + "|" + sh.code] = x; });
+        let sum = 0; list.forEach(e => { sum += e.count; });
+        let sig = ""; try { sig = list.length + "|" + sum + "|" + JSON.stringify(rs); } catch (e) { continue; }
+        if (plKept[d] === sig) continue;
+        plKept[d] = sig;
+        const slim = list.map(e => { const c = Object.assign({}, e); delete c.st; return c; });
+        dpDays.put(roleK + "|" + currentUser + "|" + d, { entries: slim, results: rs, saved: Date.now() });
+    }
+}
 async function renderDashPL(force) {
     const el = $("dashPL");
     if (!el || roleK !== "main" || plBusy) return;
+    try { plKeepDays(); } catch (e) { console.error(e); }
     if (!force && Date.now() - plLast < 8000) return;
     plBusy = true; plLast = Date.now();
     try {
