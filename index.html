@@ -1280,8 +1280,48 @@ body.onhome .info-row #shiftSelect { max-width: 150px !important; width: 150px !
         <div id="searchResults"></div>
     </div>
 
+    <!-- PERIOD REPORT (Main Admin only) -->
+    <div id="panelPeriod" class="screen-panel">
+<style>
+/* Period Report: own colours, 5 columns that fit the screen (no side scroll) */
+#panelPeriod .pd-h { font-size: 17px; font-weight: 900; color: #fff; background: linear-gradient(90deg, #00695c, #00acc1); padding: 8px 12px; border-radius: 8px 8px 0 0; margin: 14px 0 0; }
+#panelPeriod .ptbl { width: 100%; table-layout: fixed; border-collapse: collapse; background: #0d1b2a; border: 2px solid #00acc1; border-top: 0; }
+#panelPeriod .ptbl th + th { border-left: 2px solid #0d1b2a; }
+#panelPeriod .ptbl th { background: #006064; color: #ffffff; font-size: clamp(11px, 3.3vw, 14px); padding: 6px 1px; text-align: center; font-weight: 900; }
+#panelPeriod .ptbl td { font-size: min(19px, 5.2vw); font-weight: 900; font-variant-numeric: tabular-nums; -webkit-text-stroke: .8px currentColor; padding: 12px 1px; text-align: center; border-top: 2px solid #121212; border-left: 3px solid #121212; overflow: hidden; letter-spacing: 0.2px; white-space: nowrap; }
+#panelPeriod .ptbl td.nl7 { font-size: min(19px, 4.2vw); } #panelPeriod .ptbl td.nl8 { font-size: min(19px, 3.7vw); } #panelPeriod .ptbl td.nl9 { font-size: min(19px, 3.3vw); } #panelPeriod .ptbl td.nl10 { font-size: min(19px, 3vw); } #panelPeriod .ptbl td.nl11 { font-size: min(19px, 2.7vw); }
+#panelPeriod .ptbl td:first-child { font-size: min(15px, 4.1vw); letter-spacing: 0; padding-left: 4px; padding-right: 1px; }
+#panelPeriod .ptbl th:first-child, #panelPeriod .ptbl td:first-child { width: 17%; text-align: left; padding-left: 5px; white-space: normal; letter-spacing: 0; }
+#panelPeriod .ptbl td.pn1 { background: rgba(255,255,255,.08); } #panelPeriod .ptbl td.pn2 { background: rgba(64,196,255,.12); } #panelPeriod .ptbl td.pn3 { background: rgba(255,138,128,.10); } #panelPeriod .ptbl td.pp { background: rgba(105,240,174,.10); }
+#panelPeriod .ptbl .pl { color: #ffffff; }
+#panelPeriod .ptbl .p1 { color: #ff8a65; } #panelPeriod .ptbl .p3 { color: #64b5f6; } #panelPeriod .ptbl .p6 { color: #f48fb1; } #panelPeriod .ptbl .p8 { color: #b0bec5; }
+#panelPeriod .ptbl .pn1 { color: #ffffff; } #panelPeriod .ptbl .pn2 { color: #40c4ff; } #panelPeriod .ptbl .pn3 { color: #ff8a80; }
+#panelPeriod .ptbl .pp { color: #69f0ae; } #panelPeriod .ptbl .pm { color: #fff !important; background: #d50000 !important; text-shadow: none; }
+#panelPeriod .pneg { background: #d50000; color: #fff !important; padding: 0 10px; border-radius: 8px; }
+#panelPeriod .ptbl tr.ptot td { background: linear-gradient(90deg, #ffd54f, #ffb300) !important; color: #000 !important; -webkit-text-stroke: .5px #000; border-top: 3px solid #000; }
+#panelPeriod .ptbl tr.ptot td.pm { background: #b71c1c !important; color: #fff !important; -webkit-text-stroke: .8px #fff; }
+#panelPeriod .ptotbox { background: linear-gradient(135deg, #0b0b0f, #1d2430 55%, #2f3a4a) !important; border: 2px solid #b0bec5 !important; }
+#panelPeriod .pbox { background: linear-gradient(135deg, #004d40, #00838f) !important; border: 2px solid #ffca28 !important; }
+</style>
+        <div class="admin-row">
+            <div class="admin-section-title">📈 Period Report</div>
+            <label>From</label>
+            <input type="date" id="pFrom" class="admin-input">
+            <label>To</label>
+            <input type="date" id="pTo" class="admin-input">
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin:6px 0;">
+                <button class="admin-btn" style="background:#6a1b9a; flex:1;" onclick="periodPreset('week')">Last 7 days</button>
+                <button class="admin-btn" style="background:#00838f; flex:1;" onclick="periodPreset('month')">This month</button>
+                <button class="admin-btn" style="background:#d84315; flex:1;" onclick="periodPreset('last')">Last month</button>
+            </div>
+            <button class="admin-btn" style="background:#1565c0;" onclick="runPeriod()">📈 Show Report</button>
+        </div>
+        <div id="periodResults"></div>
+    </div>
+
     <!-- DASHBOARD (Main Admin home) -->
     <div id="panelDash" class="screen-panel">
+        <div id="dashPL"></div>
         <div id="dashBody"></div>
     </div>
 
@@ -1470,6 +1510,7 @@ body.onhome .info-row #shiftSelect { max-width: 150px !important; width: 150px !
             <button class="m4" onclick="navigateTo('panelResult')">📊 Prize Board</button>
             <button class="m5" id="msLS" onclick="navigateTo('panelSettlement')">💰 Ledger &amp; Settlement</button>
             <button class="m6" id="bonusMenuBtn" onclick="navigateTo('panelBonus')" style="display:none;">💎 Team Bonus</button>
+            <button class="m5" id="periodMenuBtn" onclick="navigateTo('panelPeriod')" style="display:none;">📈 Period Report</button>
             <button class="m7" id="activityMenuBtn" onclick="navigateTo('panelActivity')" style="display:none;">👥 Team Activity</button>
             <button class="m10" onclick="navigateTo('panelAdmin')" id="adminMenuBtn" style="display:none;">👑 Core Management</button>
             <button class="m9" id="auditMenuBtn" onclick="navigateTo('panelAudit')" style="display:none;">📜 Audit Log</button>
@@ -2050,6 +2091,7 @@ function enterApp(user, role) {
     $("adminMenuBtn").style.display = roleK === "main" ? "inline-flex" : "none";      // Core Management: Main Admin only
     $("adminMenuSep").style.display = roleK === "main" ? "block" : "none";
     $("bonusMenuBtn").style.display = isPriv() ? "inline-flex" : "none";
+    $("periodMenuBtn").style.display = roleK === "main" ? "inline-flex" : "none";      // Period Report: Main Admin only
     $("activityMenuBtn").style.display = roleK === "mainsub" ? "inline-flex" : "none";      // Main Admin sees the online list at the bottom of the Dashboard; only the Main Sub Admin needs this menu button
     $("mDash").style.display = roleK === "main" ? "inline-flex" : "none";           // Dashboard + Audit Log: Main Admin only
     $("auditMenuBtn").style.display = roleK === "main" ? "inline-flex" : "none";
@@ -2099,7 +2141,7 @@ function logout() {
     try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
     try { AU.signOut(AU.auth); } catch (e) {}
     stopListeners();
-    db = freshDb(); dayCache = {};
+    db = freshDb(); dayCache = {}; dayResCache = {}; daySumMem = {}; daySumTried = {}; plLast = 0; plAutoDone = false; try { dpDays.clear(); } catch (e) {}
     currentUser = ""; currentRole = ""; roleK = "sub"; pending = [];
     showLockButton(false);
     window.dpUncover();
@@ -2151,6 +2193,7 @@ function navigateTo(id, mode, fromPop) {
     if (id === "panelAdmin" && roleK !== "main") id = homePanel();
     if ((id === "panelDash" || id === "panelAudit") && roleK !== "main") id = homePanel();
     if (id === "panelBonus" && !isPriv()) id = homePanel();
+    if (id === "panelPeriod" && roleK !== "main") id = homePanel();
     if (id === "panelActivity" && (!isPriv() || roleK === "main")) id = homePanel();             // Team Bonus: never for a Sub Admin      // Core Management is for the Main Admin only
     if (!fromPop && id === curPanel && id !== "panelSearch") { refreshAll(); return; }
     document.querySelectorAll(".screen-panel").forEach(p => p.classList.remove("active"));
@@ -2171,6 +2214,7 @@ function navigateTo(id, mode, fromPop) {
     $("backBtn").style.display = id === homePanel() ? "none" : "inline-block";
     if (id === "panelSearch") prepSearchPanel(mode);
     if (id === "panelAudit") loadAudit();
+    if (id === "panelPeriod") preparePeriod();
     refreshAll();
 }
 function goBack() {
@@ -2572,7 +2616,12 @@ function parsePasteText(text) {
     const add = (type, box, number, count) => entries.push({ type: type, box: box, number: number, count: count });
     text.split(/\r?\n/).forEach(raw => {
         let s = raw.toLowerCase().replace(/[‎‏‪-‮]/g, "").trim();
-        s = s.replace(/^\[?\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4},?\s*\d{1,2}:\d{2}(:\d{2})?\s*(am|pm)?\]?\s*-?\s*[^:\d]*:\s*/, "");
+        // WhatsApp header written with the DATE first:  [07/12/2026, 1:43 pm] Name:   or   7/12/26, 1:43 pm - Name:
+        s = s.replace(/^\[?\d{1,2}[\/.]\d{1,2}(?:[\/.]\d{2,4})?,?\s*\d{1,2}:\d{2}(:\d{2})?\s*(?:[ap]\.?\s?m\.?)?\]?\s*-?\s*[^:\n]*:\s*/, "");
+        // WhatsApp header written with the TIME first (phone copy of several messages):  [1:43 pm, 07/12/2026] Name:   or   1:43 pm, 07/12/2026 - Name:
+        s = s.replace(/^\[?\d{1,2}:\d{2}(:\d{2})?\s*(?:[ap]\.?\s?m\.?)?,?\s*\d{1,2}[\/.\-]\d{1,2}(?:[\/.\-]\d{2,4})?\]?\s*-?\s*[^:\n]*:\s*/, "");
+        // a header line with no name colon, only the stamp:  [1:43 pm, 07/12/2026]
+        if (/^\[(?:\d{1,2}[\/.\-]\d{1,2}(?:[\/.\-]\d{2,4})?,?\s*\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]\.?\s?m\.?)?|\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]\.?\s?m\.?)?,?\s*\d{1,2}[\/.\-]\d{1,2}(?:[\/.\-]\d{2,4})?)\]$/.test(s)) return;
         if (!s) return;
         if (s.indexOf("forwarded") >= 0 || /^\d{1,2}:\d{2}/.test(s)) return;      // "Forwarded", "3:00 PM": ignored
         const fail = () => bad.push(raw.trim());
@@ -3028,13 +3077,24 @@ function fixVoiceLines(txt) {
 function pasteLiveSoon() {
     const ta = $("pasteText"), pv = $("pasteLines");
     if (!ta || !pv) return;
-    const ls = fixVoiceLines(ta.value).split("\n").filter(l => l.trim());
+    const ls = fixVoiceLines(stripWaLines(ta.value)).split("\n").filter(l => l.trim());
     pv.innerHTML = ls.length ? "<b>" + ls.length + " lines:</b><br>" + ls.map(esc).join("<br>") : "";
+}
+// removes the WhatsApp "[12/7, 1:43 PM] Name:" start of every line (so the name and time are never shown in the box)
+function stripWaLines(txt) {
+    return String(txt).split(/\r?\n/).map(function (l) {
+        var t = l.replace(/[‎‏‪-‮]/g, "");
+        var s = t.trim().toLowerCase();
+        if (/^\[(?:\d{1,2}[\/.\-]\d{1,2}(?:[\/.\-]\d{2,4})?,?\s*\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]\.?\s?m\.?)?|\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]\.?\s?m\.?)?,?\s*\d{1,2}[\/.\-]\d{1,2}(?:[\/.\-]\d{2,4})?)\]$/.test(s)) return null;
+        var r = t.replace(/^\s*\[?\d{1,2}[\/.]\d{1,2}(?:[\/.]\d{2,4})?,?\s*\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]\.?\s?m\.?)?\]?\s*-?\s*[^:\n]*:\s*/i, "");
+        if (r === t) r = t.replace(/^\s*\[?\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]\.?\s?m\.?)?,?\s*\d{1,2}[\/.\-]\d{1,2}(?:[\/.\-]\d{2,4})?\]?\s*-?\s*[^:\n]*:\s*/i, "");
+        return r;
+    }).filter(function (l) { return l !== null && String(l).trim() !== ""; }).join("\n");
 }
 function pasteTidy() {
     const ta = $("pasteText");
     if (!ta || !ta.value.trim()) return;
-    const v = fixVoiceLines(ta.value);
+    const v = fixVoiceLines(stripWaLines(ta.value));
     if (v !== ta.value) ta.value = v;
     pasteLiveSoon();
 }
@@ -3075,6 +3135,18 @@ function showPasteBox() {
     if (ta) ta.addEventListener("focus", () => { setTimeout(again, 350); setTimeout(again, 800); });
     if (window.visualViewport) window.visualViewport.addEventListener("resize", () => setTimeout(again, 100));
 })();
+
+// right after something is PASTED into the box, the WhatsApp name / date / time part is removed at once (typing and voice are not touched)
+(function () {
+    var ta = document.getElementById("pasteText");
+    if (!ta) return;
+    ta.addEventListener("paste", function () {
+        setTimeout(function () {
+            var v = stripWaLines(ta.value);
+            if (v !== ta.value) { ta.value = v; try { pasteLiveSoon(); } catch (e) {} }
+        }, 60);
+    });
+})();
 function openPaste() {
     if (roleK === "main") return;
     if (blockGuard()) return;
@@ -3093,12 +3165,19 @@ function pasteNow() {
     try { $("pasteLines").innerHTML = ""; $("voiceStat").innerText = ""; } catch (e) {}
     showPasteBox();
     // the newest text on the phone's clipboard is put in the box by itself (needs https + the phone's permission); otherwise long-press -> Paste
-    if (navigator.clipboard && navigator.clipboard.readText && (!window.dpStale || window.dpLeft)) {
+    if (navigator.clipboard && navigator.clipboard.readText) {
         navigator.clipboard.readText().then(t => {
-            // After an OK, the clipboard still holds the OLD text. A new text can only be copied by leaving the app (WhatsApp),
-            // so the clipboard is put in the box only if the app was left since the last OK - same text copied again also works.
-            if (t && t.trim()) { ta.value = t; window.dpStale = false; pasteLiveSoon(); }
-        }).catch(() => {});
+            // New text = the clipboard is different from the text used at the last OK, or the app was left since then (same text copied again).
+            // (Before, this depended only on the app being "left", which some phones / the APK do not report, so auto paste stayed empty.)
+            if (t && t.trim() && (!window.dpStale || window.dpLeft || t !== window.dpClip)) {
+                ta.value = stripWaLines(t); window.dpStale = false; pasteLiveSoon();
+                try { $("voiceStat").innerText = ""; } catch (e) {}
+            } else if (t && t.trim()) {
+                try { $("voiceStat").innerText = "ℹ The clipboard still has the text that was already added. Copy the new numbers in WhatsApp, then tap Paste again."; } catch (e) {}
+            }
+        }).catch(() => {
+            try { $("voiceStat").innerText = "ℹ Auto paste is not allowed on this phone / app. Long-press the box below and tap Paste."; } catch (e) {}
+        });
     }
     // the keyboard is NOT opened here: tap the box (long-press -> Paste) only if the text did not come by itself
 }
@@ -3140,6 +3219,7 @@ function addFromPaste() {
     }
     $("pasteText").value = "";
     window.dpStale = true; window.dpLeft = false;      // the clipboard still has this text: do not auto-paste it again
+    try { if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(c => { window.dpClip = c; }).catch(() => {}); } catch (e) {}
     closePaste();
     toast(r.rows.length + " entries added to the list." + (sp.n ? " (" + sp.n + " line(s) like 12555 / 125 55 were corrected.)" : "") + (r.clamped ? " (A count above 100 was set to 100.)" : ""));
 }
@@ -4124,6 +4204,100 @@ function renderDash() {
     if (owners.length) h += `<div class="shift-banner" style="margin-top:12px;"><span>💰 Payments · ${showDate(t)}</span></div>` + owners.map((o, oi) => payBlockHTML(o, oi, t, bonusTotals(bonusRows(o, t, "ALL")).pay)).join("");
     h += `<div class="shift-banner" style="margin-top:12px;"><span>👥 Last Entry · Today</span></div>` + activityHTML(users);
     el.innerHTML = h;
+    renderDashPL();
+}
+
+// ---------- DASHBOARD: PROFIT / LOSS of 7 days, 30 days or a month (from the saved day summaries - no entries are read) ----------
+var plRange = "7", plBusy = false, plLast = 0, daySumTried = {};
+function plBounds(kind) {
+    const t = todayKey(), p = t.split("-").map(Number);
+    if (kind === "7") return { a: addDays(t, -6), b: t };
+    if (kind === "30") return { a: addDays(t, -29), b: t };
+    if (kind === "month") return { a: t.slice(0, 8) + "01", b: t };
+    return { a: keyOf(new Date(p[0], p[1] - 2, 1)), b: keyOf(new Date(p[0], p[1] - 1, 0)) };
+}
+function plPick(k) { plRange = k; plLast = 0; renderDashPL("show"); }
+async function plLoadSaved(days, force) {
+    const t = todayKey(), need = [];
+    for (const d of days) {
+        if (d >= t || daySumMem[d]) continue;
+        if (!force && daySumTried[d]) continue;
+        const sv = await dpDays.get("sum|" + d);
+        if (sv && sv.s) daySumMem[d] = sv.s; else need.push(d);
+    }
+    if (need.length) {
+        try {
+            const sn = await FB.getDocs(FB.query(fsCol("dsum"), FB.where("date", ">=", need[0]), FB.where("date", "<=", need[need.length - 1])));
+            for (const dd of sn.docs) { const x = dd.data(); if (x && need.indexOf(x.date) >= 0) { daySumMem[x.date] = x; await dpDays.put("sum|" + x.date, { s: x }); } }
+        } catch (e) { console.error("day summaries not available (are the new rules published?)", e); }
+        need.forEach(d => { daySumTried[d] = true; });
+    }
+}
+async function renderDashPL(force) {
+    const el = $("dashPL");
+    if (!el || roleK !== "main" || plBusy) return;
+    if (!force && Date.now() - plLast < 8000) return;
+    plBusy = true; plLast = Date.now();
+    try {
+        const t = todayKey(), bd = plBounds(plRange), days = [];
+        for (let d = bd.a; d <= bd.b; d = addDays(d, 1)) days.push(d);
+        await plLoadSaved(days, force === true);
+        const users = visibleUsers(), owners = db.users.filter(x => roleKey(x.role) === "mainsub").map(x => x.username).sort();
+        const T = { net: 0, bonus: 0, win: 0, wcomm: 0, pend: 0 };
+        let missing = 0;
+        days.forEach(d => {
+            const sm = d >= t ? (d === t ? daySummary(d, { entries: db.entries.filter(e => e.date === d), results: db.results }, users, owners) : null) : daySumMem[d];
+            if (!sm) { if (d < t) missing++; return; }
+            SHIFTS.forEach(sh => { const x = sm.sh && sm.sh[sh.code]; if (x) { T.net += x.net; T.bonus += x.bonus; T.win += x.win; T.wcomm += x.wcomm; } });
+            T.pend += sm.pend || 0;
+        });
+        const recv = T.net - T.bonus, give = T.win + T.wcomm, diff = recv - give;
+        const lab = { "7": "Last 7 days", "30": "Last 30 days", "month": "This month", "last": "Last month" };
+        const btn = k => `<button class="admin-btn" style="flex:1; padding:8px 2px; font-size:13px; background:${plRange === k ? "#00897b" : "#37474f"};" onclick="plPick('${k}')">${lab[k]}</button>`;
+        let h = `<div class="shift-banner"><span>📈 Profit / Loss</span><small>${showDate(bd.a)} → ${showDate(bd.b)}</small></div>` +
+            `<div style="display:flex; gap:4px; margin:6px 0;">${btn("7")}${btn("30")}${btn("month")}${btn("last")}</div>` +
+            `<div class="sbox big ptotbox">` +
+            `<div class="summary-row"><span>Net Entry:</span><span style="color:#82d4ff;">${fmt(T.net)}</span></div>` +
+            `<div class="summary-row"><span>Team Bonus:</span><span style="color:#ffab40;">− ${fmt(T.bonus)}</span></div>` +
+            `<div class="summary-row"><span>You receive:</span><span style="color:#69f0ae;">${fmt(recv)}</span></div>` +
+            `<div class="summary-row"><span>Winners total:</span><span style="color:#ff5252;">${fmt(give)}</span></div>` +
+            `<div class="summary-row" style="border-top:2px solid #ffd54f; padding-top:6px; margin-top:6px; font-size:21px;"><span>${diff >= 0 ? "PROFIT:" : "LOSS:"}</span><span class="${diff >= 0 ? "" : "pneg"}" style="color:#69f0ae;">${fmt(diff)}</span></div>` +
+            (T.pend ? `<div class="pay-line" style="text-align:left;">⚠ ${T.pend} shift(s) have entries but no result yet: counted as 0 winners.</div>` : "") +
+            (missing ? `<div class="pay-line" style="text-align:left;">⚠ ${missing} day(s) are not saved yet, so they are NOT in these totals. <button class="admin-btn" style="background:#6d4c41; margin-top:4px;" onclick="plFill()">💾 Save all missing days (reads those days' entries once)</button></div>` : `<div class="pay-line" style="text-align:left;">✔ Taken from the saved day summaries: no entries were read.</div>`) +
+            `</div>`;
+        el.innerHTML = h;
+    } catch (e) { console.error(e); }
+    plBusy = false;
+    if (!plAutoDone) { plAutoDone = true; plFill(true); }
+}
+// saves the summary of ALL missing closed days of the chosen range with ONE tap (this is the only place where the dashboard reads entries, once per day).
+// It stops by itself after about 20,000 entries have been read, to protect the free 50,000 reads a day; press again later (or tomorrow) for the rest.
+// auto === true: runs by itself once after the app is opened, only for the last 3 closed days (so every new day is saved without any tap).
+var plAutoDone = false;
+async function plFill(auto) {
+    if (roleK !== "main" || plBusy) return;
+    plBusy = true;
+    const el = $("dashPL"), t = todayKey();
+    let left = 0, done = 0;
+    try {
+        const bd = auto === true ? { a: addDays(t, -3), b: addDays(t, -1) } : plBounds(plRange), cand = [];
+        for (let d = bd.a; d <= bd.b; d = addDays(d, 1)) if (d < t) cand.push(d);
+        await plLoadSaved(cand, false);
+        const todo = cand.filter(d => !daySumMem[d] && !(auto === true && daySumTried[d]));
+        const users = visibleUsers(), owners = db.users.filter(x => roleKey(x.role) === "mainsub").map(x => x.username).sort();
+        let read = 0;
+        for (let i = 0; i < todo.length; i++) {
+            if (read > 20000) { left = todo.length - i; break; }
+            if (el && auto !== true) el.insertAdjacentHTML("afterbegin", '<div class="empty-note">Saving… ' + (i + 1) + '/' + todo.length + '</div>');
+            const d = todo[i], src = await loadDay(d, true), sm = daySummary(d, src, users, owners);
+            if (!src.fromPhone) read += src.entries.length;
+            if (sm.fin) { daySumMem[d] = sm; done++; await dpDays.put("sum|" + d, { s: sm }); FB.setDoc(fsDoc("dsum", d), sm).catch(e => console.error("could not save day summary", e)); }
+            else daySumTried[d] = true;
+        }
+    } catch (e) { if (auto !== true) fbErr(e); else console.error(e); }
+    plBusy = false;
+    renderDashPL("show");
+    if (left && auto !== true) alert("Saved " + done + " day(s). " + left + " day(s) are still left. To stay within the free daily reads, press Save missing days again later (or tomorrow).");
 }
 // ---------- AUDIT LOG ----------
 // One small record per important action. Written quietly: if the Firebase rule for "audit" is missing the app keeps working.
@@ -4276,6 +4450,167 @@ async function shareData(kind, ctx) {
     window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
 }
 
+// ---------- PERIOD REPORT (Main Admin only) ----------
+// Net Entry (sales after commission) - Team Bonus (given to the Main Sub Admins) = what the Main Admin receives.
+// Winners Total (winnings + winning commission) = what has to be given. Same formulas as Ledger & Settlement and Team Bonus.
+var periodData = null;
+function preparePeriod() {
+    if (!$("pFrom").value || !$("pTo").value) periodPreset("week", true);
+}
+function periodPreset(kind, noRun) {
+    const t = todayKey(), p = t.split("-").map(Number);
+    let a = t, b = t;
+    if (kind === "week") a = addDays(t, -6);
+    else if (kind === "month") a = t.slice(0, 8) + "01";
+    else { a = keyOf(new Date(p[0], p[1] - 2, 1)); b = keyOf(new Date(p[0], p[1] - 1, 0)); }
+    $("pFrom").value = a; $("pTo").value = b;
+    // Only fills the dates. Firebase is read only when "Show Report" is pressed.
+}
+// One small saved summary per CLOSED day ("dsum" collection, Main Admin only): per shift Net / Bonus / Winners, so the report needs no entries at all.
+var daySumMem = {};
+function daySummary(d, src, users, owners) {
+    const S = { date: d, sh: {}, own: {}, pend: 0, fin: true, saved: Date.now() };
+    SHIFTS.forEach(sh => {
+        const list = getEntries(d, sh.code, users, src);
+        if (!list.length) return;
+        const res = src.results[d + "|" + sh.code];
+        const n = list.reduce((x, e) => x + e.net, 0);
+        let w = { tw: 0, tc: 0 };
+        if (res && res.published) w = winnersFor(list, res); else S.pend++;
+        if (!(res && res.published === true && res.complete !== false)) S.fin = false;
+        let bn = 0;
+        owners.forEach(o => { const v = bonusSum(bonusTeam(bonusRows(o, d, sh.code, src))).bonus; bn += v; S.own[o] = (S.own[o] || 0) + v; });
+        S.sh[sh.code] = { net: n, bonus: bn, win: w.tw, wcomm: w.tc };
+    });
+    return S;
+}
+async function runPeriod(fresh) {
+    if (roleK !== "main") return;
+    const a = $("pFrom").value, b = $("pTo").value;
+    if (!a || !b) { alert("Select both dates."); return; }
+    if (a > b) { alert("The From date must not be after the To date."); return; }
+    const days = [];
+    for (let d = a; d <= b; d = addDays(d, 1)) { days.push(d); if (days.length > 93) { alert("Please choose 93 days or less."); return; } }
+    const box = $("periodResults");
+    box.innerHTML = '<div class="empty-note">Loading… 0/' + days.length + '</div>';
+    const t0 = todayKey();
+    const users = visibleUsers();
+    const owners = db.users.filter(x => roleKey(x.role) === "mainsub").map(x => x.username).sort();
+    const sums = {};
+    let nPhone = 0, nSum = 0;
+    try {
+        if (fresh === true) { for (const d of days) { const ck = roleK + "|" + currentUser + "|" + d; delete dayCache[ck]; delete dayResCache[ck]; delete daySumMem[d]; await dpDays.del(ck); await dpDays.del("sum|" + d); } }
+        else {
+            // 1) saved day summaries on this phone
+            const miss = [];
+            for (const d of days) {
+                if (d >= t0) continue;
+                let sm = daySumMem[d] || null;
+                if (!sm) { const sv = await dpDays.get("sum|" + d); if (sv && sv.s) { sm = sv.s; daySumMem[d] = sm; } }
+                if (sm) { sums[d] = sm; nPhone++; } else miss.push(d);
+            }
+            // 2) the rest: ONE query on the saved day summaries in Firebase (1 read per day found)
+            if (miss.length) {
+                try {
+                    const sn = await FB.getDocs(FB.query(fsCol("dsum"), FB.where("date", ">=", miss[0]), FB.where("date", "<=", miss[miss.length - 1])));
+                    for (const dd of sn.docs) {
+                        const x = dd.data();
+                        if (x && !sums[x.date] && miss.indexOf(x.date) >= 0) { sums[x.date] = x; daySumMem[x.date] = x; nSum++; await dpDays.put("sum|" + x.date, { s: x }); }
+                    }
+                } catch (e) { console.error("day summaries not available (are the new rules published?)", e); }
+            }
+        }
+        // 3) days that have no saved summary yet: calculate from the entries (as before), then save the summary of a finished day
+        const todo = days.filter(d => !sums[d]);
+        for (let i = 0; i < todo.length; i += 5) {
+            const chunk = todo.slice(i, i + 5);
+            const got = await Promise.all(chunk.map(d => loadDay(d, true)));
+            for (let j = 0; j < chunk.length; j++) {
+                const d = chunk[j], sm = daySummary(d, got[j], users, owners);
+                if (got[j].fromPhone) nPhone++;
+                sums[d] = sm;
+                if (d < t0 && sm.fin) {
+                    daySumMem[d] = sm;
+                    await dpDays.put("sum|" + d, { s: sm });
+                    FB.setDoc(fsDoc("dsum", d), sm).catch(e => console.error("could not save day summary", e));
+                }
+            }
+            box.innerHTML = '<div class="empty-note">Loading… ' + Math.min(i + 5, todo.length) + '/' + todo.length + '</div>';
+        }
+    } catch (e) { fbErr(e); box.innerHTML = '<div class="empty-note">Could not load. Check the connection.</div>'; return; }
+    const r2 = n => Math.round(n * 100) / 100;
+    const T = { net: 0, bonus: 0, win: 0, wcomm: 0, pending: 0 };
+    const byOwner = {}; owners.forEach(o => byOwner[o] = 0);
+    const shiftT = {}; SHIFTS.forEach(sh => shiftT[sh.code] = { net: 0, bonus: 0, win: 0, wcomm: 0 });
+    const dayRows = [];
+    days.forEach(d => {
+        const sm = sums[d], D = { d: d, net: 0, bonus: 0, win: 0, wcomm: 0, has: false };
+        SHIFTS.forEach(sh => {
+            const x = sm.sh && sm.sh[sh.code];
+            if (!x) return;
+            D.has = true;
+            D.net += x.net; D.bonus += x.bonus; D.win += x.win; D.wcomm += x.wcomm;
+            const S = shiftT[sh.code]; S.net += x.net; S.bonus += x.bonus; S.win += x.win; S.wcomm += x.wcomm;
+        });
+        owners.forEach(o => { byOwner[o] += (sm.own && sm.own[o]) || 0; });
+        T.pending += sm.pend || 0;
+        T.net += D.net; T.bonus += D.bonus; T.win += D.win; T.wcomm += D.wcomm;
+        if (D.has) dayRows.push(D);
+    });
+    ["net", "bonus", "win", "wcomm"].forEach(k => T[k] = r2(T[k]));
+    periodData = { nPhone: nPhone, nSum: nSum, nDays: days.length, from: a, to: b, T: T, owners: owners, byOwner: byOwner, shiftT: shiftT, dayRows: dayRows };
+    box.innerHTML = periodHTML(periodData);
+}
+function periodHTML(P) {
+    const m = n => (Math.round(n * 100) / 100).toString(), T = P.T;
+    const recv = T.net - T.bonus, give = T.win + T.wcomm, diff = recv - give;
+    let h = `<div class="srch-head">${showDate(P.from)} → ${showDate(P.to)}</div>`;
+    h += `<button class="share-btn" onclick="sharePeriod()">📤 Share</button>`;
+    h += `<div class="note" style="padding:4px 4px 0;">${(P.nPhone || P.nSum) ? "💾 " + P.nPhone + " of " + P.nDays + " days came from the phone's saved copy (0 reads)" + (P.nSum ? ", " + P.nSum + " from saved day summaries (1 read each)." : ".") : "Calculated from the entries and saved (phone + Firebase) for next time."}</div>`;
+    h += `<button class="share-btn" style="background:#6d4c41;" onclick="runPeriod(true)">🔄 Reload from Firebase (if an old entry was changed)</button>`;
+    h += `<div class="sbox big ptotbox"><div class="summary-row"><span>📈 TOTAL · ${P.dayRows.length} DAYS WITH ENTRIES</span></div>` +
+        `<div class="summary-row" style="margin-top:4px;"><span>Net Entry:</span><span style="color:#82d4ff;">${fmt(T.net)}</span></div>` +
+        `<div class="summary-row"><span>Team Bonus (to give):</span><span style="color:#ffab40;">− ${fmt(T.bonus)}</span></div>` +
+        `<div class="summary-row" style="border-top:1px solid #fff; padding-top:4px; margin-top:4px; font-size:18px;"><span>YOU RECEIVE:</span><span style="color:#69f0ae;">${fmt(recv)}</span></div>` +
+        `<div class="summary-row" style="margin-top:8px;"><span>Winnings:</span><span style="color:#ff8a80;">${fmt(T.win)}</span></div>` +
+        `<div class="summary-row"><span>Winning Commission:</span><span style="color:#ff8a80;">${fmt(T.wcomm)}</span></div>` +
+        `<div class="summary-row" style="border-top:1px solid #fff; padding-top:4px; margin-top:4px; font-size:18px;"><span>WINNERS TOTAL (to give):</span><span style="color:#ff5252;">${fmt(give)}</span></div>` +
+        `<div class="summary-row" style="border-top:2px solid #ffd54f; padding-top:6px; margin-top:8px; font-size:22px;"><span>${diff >= 0 ? "PROFIT:" : "LOSS:"}</span><span class="${diff >= 0 ? "" : "pneg"}" style="color:#69f0ae;">${fmt(diff)}</span></div>` +
+        (T.pending ? `<div class="pay-line" style="text-align:left;">⚠ ${T.pending} shift(s) have entries but the result is not published yet: their winners are counted as 0.</div>` : "") + `</div>`;
+    const owRows = P.owners.filter(o => P.byOwner[o] > 0);
+    if (owRows.length) h += `<div class="sbox pbox"><div class="summary-row"><span>💎 TEAM BONUS · PER MAIN SUB</span></div>` +
+        owRows.map(o => `<div class="summary-row"><span>${esc(o.toUpperCase())} (${rateOf(o)}%):</span><span style="color:#ffffff;">${fmt(P.byOwner[o])}</span></div>`).join("") + `</div>`;
+    const row = (lbl, cls, x, tot) => {
+        const bal = x.net - x.bonus - x.win - x.wcomm;
+        const c = (v, k) => { const t = m(v), L = Math.min(Math.max(t.length, 6), 11); return `<td class="${k} nl${L}">${t}</td>`; };
+        return `<tr${tot ? ' class="ptot"' : ""}><td class="${cls}">${lbl}</td>${c(x.net, "pn1")}${c(x.bonus, "pn2")}${c(x.win + x.wcomm, "pn3")}${c(bal, bal < 0 ? "pm" : "pp")}</tr>`;
+    };
+    const head = f => `<table class="ptbl"><thead><tr><th>${f}</th><th>Net</th><th>Bonus</th><th>Winners</th><th>Balance</th></tr></thead><tbody>`;
+    const ST = { net: 0, bonus: 0, win: 0, wcomm: 0 };
+    SHIFTS.forEach(sh => { const x = P.shiftT[sh.code]; ST.net += x.net; ST.bonus += x.bonus; ST.win += x.win; ST.wcomm += x.wcomm; });
+    const shc = { "1PM": "p1", "3PM": "p3", "6PM": "p6", "8PM": "p8" };
+    h += `<div class="pd-h">🕐 SHIFT WISE · ${P.nDays} DAYS</div>` + head("Shift") +
+        SHIFTS.map(sh => row(sh.short.toUpperCase(), shc[sh.short.toUpperCase()] || "pl", P.shiftT[sh.code])).join("") +
+        row("TOTAL", "", ST, true) + `</tbody></table>`;
+    h += `<div class="pd-h">📅 DAY WISE</div>` + head("Date") +
+        P.dayRows.map(D => row(showDate(D.d).slice(0, 5) + " " + weekday(D.d).slice(0, 3), "pl", D)).join("") + `</tbody></table>`;
+    h += `<div class="note" style="padding:8px 4px;">Net Entry = sales after the users' commission. Team Bonus = what the Main Sub Admins get (same as the Team Bonus page). Balance = Net − Bonus − Winners (winnings + winning commission). Same figures as Ledger &amp; Settlement and Team Bonus, added up for the days chosen.</div>`;
+    return h;
+}
+async function sharePeriod() {
+    const P = periodData; if (!P) { toast("Show the report first."); return; }
+    const T = P.T, recv = T.net - T.bonus, give = T.win + T.wcomm, diff = recv - give;
+    const L = ["DREAM PRO · PERIOD REPORT", showDate(P.from) + " → " + showDate(P.to), "━━━━━━━━━━━━━━",
+        "Net Entry: " + fmt(T.net), "Team Bonus: " + fmt(T.bonus), "YOU RECEIVE: " + fmt(recv), "",
+        "Winnings: " + fmt(T.win), "Winning Commission: " + fmt(T.wcomm), "WINNERS TOTAL: " + fmt(give), "",
+        (diff >= 0 ? "PROFIT: " : "LOSS: ") + fmt(diff), "━━━━━━━━━━━━━━"];
+    P.dayRows.forEach(D => L.push(showDate(D.d).slice(0, 5) + " " + weekday(D.d).slice(0, 3) + "  Net " + fmt(D.net) + "  Bonus " + fmt(D.bonus) + "  Win " + fmt(D.win + D.wcomm)));
+    const txt = L.join("\n");
+    try { if (navigator.share) { await navigator.share({ text: txt }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(txt); toast("Copied. Paste it in WhatsApp."); } catch (e) {}
+    window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+}
+
 // ---------- RESULT PUBLISH ----------
 // Prizes can be published one by one (1st, then 2nd, ...). A box left empty keeps what was published before; the rest is added later.
 const PRIZE_NAMES = ["1st", "2nd", "3rd", "4th", "5th"];
@@ -4390,11 +4725,56 @@ function prepSearchPanel(mode) {
 // Search cache: an old day's entries are read from Firebase only once per app session (kept in memory only; cleared on logout / app close).
 // Results are fetched fresh every time (very few documents), so a result published later always shows correctly.
 var dayCache = {};
-async function loadDay(date) {
+// Phone-saved copy of CLOSED days (before today), used only by the Period Report so the same days are not read from Firebase again and again.
+// Own small IndexedDB ("dp_days"), separate from Firestore's cache. If it is not available the report simply reads from Firebase as before.
+var dpDays = {
+    db: null,
+    open: function () {
+        if (dpDays.db) return dpDays.db;
+        dpDays.db = new Promise(function (res) {
+            try {
+                if (!window.indexedDB) { res(null); return; }
+                const rq = indexedDB.open("dp_days", 1);
+                rq.onupgradeneeded = function () { rq.result.createObjectStore("days"); };
+                rq.onsuccess = function () { res(rq.result); };
+                rq.onerror = function () { res(null); };
+                rq.onblocked = function () { res(null); };
+            } catch (e) { res(null); }
+        });
+        return dpDays.db;
+    },
+    get: async function (k) {
+        try { const d = await dpDays.open(); if (!d) return null; return await new Promise(function (res) { const r = d.transaction("days").objectStore("days").get(k); r.onsuccess = function () { res(r.result || null); }; r.onerror = function () { res(null); }; }); } catch (e) { return null; }
+    },
+    put: async function (k, v) {
+        try { const d = await dpDays.open(); if (!d) return; await new Promise(function (res) { const t = d.transaction("days", "readwrite"); t.objectStore("days").put(v, k); t.oncomplete = res; t.onerror = res; t.onabort = res; }); } catch (e) {}
+    },
+    del: async function (k) {
+        try { const d = await dpDays.open(); if (!d) return; await new Promise(function (res) { const t = d.transaction("days", "readwrite"); t.objectStore("days").delete(k); t.oncomplete = res; t.onerror = res; t.onabort = res; }); } catch (e) {}
+    },
+    clear: async function () {
+        try { const d = await dpDays.open(); if (!d) return; await new Promise(function (res) { const t = d.transaction("days", "readwrite"); t.objectStore("days").clear(); t.oncomplete = res; t.onerror = res; t.onabort = res; }); } catch (e) {}
+    }
+};
+// Results of a CLOSED day (all 4 shifts published and complete) never change, so the Period Report keeps them on the phone too.
+var dayResCache = {};
+function resultsDone(r, date) {
+    return SHIFTS.every(function (sh) { const x = r[date + "|" + sh.code]; return x && x.published === true && x.complete !== false; });
+}
+async function loadDay(date, persist) {
     if (date >= todayKey()) return { entries: db.entries.filter(e => e.date === date), results: db.results };
     const ck = roleK + "|" + currentUser + "|" + date;
+    let entries = dayCache[ck], fromPhone = false, results = persist ? (dayResCache[ck] || null) : null;
+    if (!entries && persist) {
+        const sv = await dpDays.get(ck);
+        if (sv && Array.isArray(sv.entries)) {
+            entries = sv.entries; dayCache[ck] = entries; fromPhone = true;
+            if (sv.results && resultsDone(sv.results, date)) { results = sv.results; dayResCache[ck] = results; }
+        }
+    }
+    // everything of this day is already on the phone: NO Firebase read at all
+    if (entries && results) return { entries: entries, results: results, fromPhone: fromPhone };
     const rq = FB.getDocs(FB.query(fsCol("results"), FB.where("date", "==", date)));
-    let entries = dayCache[ck];
     let rs;
     if (entries) { rs = await rq; }
     else {
@@ -4402,10 +4782,17 @@ async function loadDay(date) {
         const both = await Promise.all([eq, rq]);
         entries = both[0].docs.map(d => d.data()); rs = both[1];
         dayCache[ck] = entries;
+        fromPhone = false;
     }
-    const results = {};
+    results = {};
     rs.docs.forEach(d => { const x = d.data(); results[x.date + "|" + x.shift] = x; });
-    return { entries: entries, results: results };
+    if (persist) {
+        const done = resultsDone(results, date);
+        if (done) dayResCache[ck] = results;
+        // save on the phone: first time for this day, or when its results have just become complete
+        if (!fromPhone || done) { const slim = entries.map(e => { const c = Object.assign({}, e); delete c.st; return c; }); await dpDays.put(ck, { entries: slim, results: done ? results : null, saved: Date.now() }); }
+    }
+    return { entries: entries, results: results, fromPhone: fromPhone };
 }
 async function runSearch() {
     const date = $("searchDate").value;
