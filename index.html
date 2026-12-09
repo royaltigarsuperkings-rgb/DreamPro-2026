@@ -3384,7 +3384,7 @@ function saveEntry() {
             } else { console.error(lastErr); failedW.push(w); bad.push(w.e.box + " " + w.e.number + " x" + w.e.count + " (" + w.e.shift + ")" + (lastErr && lastErr.code ? " [" + lastErr.code + "]" : "")); }
             if (sbtn) sbtn.innerText = "Saving " + (okN + bad.length) + "/" + writes.length + "...";
         };
-        // v36 SPEED: 2 entries travel together in ONE request (batch), and 16 requests travel at the same time.
+        // v36 SPEED: 2 entries travel together in ONE request (batch), and 50 requests travel at the same time.
         // If a pair is refused or fails, each of its entries is retried one by one with the old careful logic (saveOne).
         const groups = [];
         for (let i = 0; i < writes.length; i += SAVE_CHUNK) groups.push(writes.slice(i, i + SAVE_CHUNK));
@@ -3408,7 +3408,7 @@ function saveEntry() {
             for (const w of g) await saveOne(w);
         };
         let qi = 0;
-        await Promise.all(Array.from({ length: Math.min(16, groups.length) }, async () => {
+        await Promise.all(Array.from({ length: Math.min(50, groups.length) }, async () => {
             while (qi < groups.length) await saveGroup(groups[qi++]);
         }));
         // v32: entries the server refused while 8 were travelling together get ONE more try, one by one
