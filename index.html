@@ -2669,14 +2669,10 @@ function parsePasteText(text) {
             items.forEach(it => { if (it.c > 0) grp.list.forEach(lb => add(grp.kind === 1 ? "1D" : "2D", lb, it.n, it.c)); });
         } else fail();
     });
-    // same type + box + number written again: counts are added together (max 100)
-    const map = new Map(); let clamped = false;
-    entries.forEach(e => {
-        const k = e.type + "|" + e.box + "|" + e.number, x = map.get(k);
-        if (x) x.count += e.count; else map.set(k, { type: e.type, box: e.box, number: e.number, count: e.count });
-    });
-    map.forEach(x => { if (x.count > 100) { x.count = 100; clamped = true; } });
-    return { rows: Array.from(map.values()), bad: bad, notes: notes, clamped: clamped };
+    // every line stays a separate row, exactly as pasted (same number repeated = separate rows, counts are NOT added). A count above 100 is set to 100.
+    let clamped = false;
+    entries.forEach(x => { if (x.count > 100) { x.count = 100; clamped = true; } });
+    return { rows: entries, bad: bad, notes: notes, clamped: clamped };
 }
 // ---------- VOICE (Malayalam) + PHOTO (OCR) -> text box -> Pending List ----------
 // Speech / photo text is turned into the same line format the Paste parser already understands, put in the paste box
