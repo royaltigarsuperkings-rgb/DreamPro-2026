@@ -488,6 +488,18 @@ body.onhome #lockStatusLabel { font-size: 12px; white-space: nowrap; }
 .paste-btn { flex: 0 0 105px; height: 32px; background: linear-gradient(#00acc1, #00838f); color: #fff; border: none; border-radius: 7px; font-size: 14px; font-weight: 900; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,.45); }
 .paste-btn:disabled { background: #444; color: #888; cursor: not-allowed; }
 #pasteBox { scroll-margin-top: 130px; }
+#entryInputBlock.paste-open #inputFields, #entryInputBlock.paste-open .top-row { display: none; }
+/* Paste button sits at the right end of the clock (Home only, not for the Main Admin) */
+.clk-paste { display: none; position: absolute; right: 6px; top: 50%; margin-top: -20px; width: 76px; height: 40px; background: linear-gradient(#00acc1, #00838f); color: #fff; border: 2px solid #fff; border-radius: 10px; font-size: 13px; font-weight: 900; line-height: 1.1; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,.45); padding: 0 2px; }
+.clk-paste:disabled { background: #444; color: #888; border-color: #888; cursor: not-allowed; }
+body.onhome .clk-paste { display: block; }
+body.onhome .clock-strip { padding-left: 84px; padding-right: 84px; }
+body.onhome .clock-strip #clkTime { font-size: clamp(18px, 6.4vw, 30px); letter-spacing: 0; white-space: nowrap; }
+/* Save Entry (Home): bright gold button so it is seen at once */
+body.onhome #saveEntryBtn { background: linear-gradient(180deg, #fff176, #ffc400 55%, #ff9800); color: #1a1a1a; border: 2px solid #fff; font-weight: 900; box-shadow: 0 0 10px rgba(255,214,0,.75), 0 2px 6px rgba(0,0,0,.5); text-shadow: none; animation: dpSaveGlow 1.6s ease-in-out infinite; }
+body.onhome #saveEntryBtn:disabled { background: #444; color: #888; border-color: #666; box-shadow: none; animation: none; }
+@keyframes dpSaveGlow { 0%,100% { box-shadow: 0 0 6px rgba(255,214,0,.55), 0 2px 6px rgba(0,0,0,.5); } 50% { box-shadow: 0 0 16px rgba(255,235,59,.95), 0 2px 6px rgba(0,0,0,.5); } }
+
 html.dp-cover #splashScreen { display: none !important; }
 html.dp-cover #loginScreen { display: flex !important; }
 html.dp-cover #loginScreen .login-box { display: none; }
@@ -1142,6 +1154,7 @@ body.onhome .info-row #shiftSelect { max-width: 150px !important; width: 150px !
         <button id="backBtn" class="back-btn" onclick="goBack()" style="display:none;">← Back</button>
         <span class="hdr-name">★ <span id="displayUser">Dream Pro</span></span>
     </div>
+    <div class="hdr-clock" id="hdrClock"><b id="hdrTime">00:00:00 AM</b><small id="hdrDate">--</small></div>
     <button onclick="tapLogout()">Logout 🚪</button>
 </div>
 
@@ -1155,6 +1168,7 @@ body.onhome .info-row #shiftSelect { max-width: 150px !important; width: 150px !
         <div class="info-row">
             <span id="shiftWrap">Shift: <select id="shiftSelect" onchange="onShiftChange()"></select></span>
             <button class="save-btn" id="saveEntryBtn" onclick="saveEntry()">💾 Save Entry</button>
+            <button type="button" id="pasteBtn" class="clk-paste" onclick="pasteNow()">📋 Paste</button>
             <span class="lock-label" id="lockStatusLabel"></span>
             <span id="scopeWrap" style="display:none;">View: <select id="scopeSelect" onchange="onScopeChange()"></select></span>
         </div>
@@ -1172,7 +1186,7 @@ body.onhome .info-row #shiftSelect { max-width: 150px !important; width: 150px !
                 </div>
             </div>
             <div class="input-container" id="inputFields"></div>
-            <div class="ok-row"><button type="button" class="paste-btn voice-btn" id="voiceBtn" onclick="toggleVoice()">🎤 Voice</button><button type="button" class="paste-btn photo-btn" id="photoBtn" onclick="photoNow()">📷 Photo</button><button type="button" class="paste-btn" id="pasteBtn" onclick="pasteNow()">📋 Paste</button><button type="button" class="ok-btn ok-inline" id="okBtn" onclick="addToPending()">✔ OK</button><input type="file" id="photoInput" accept="image/*" multiple style="display:none;" onchange="photoPicked(this)"></div>
+            <div class="ok-row"><button type="button" class="paste-btn voice-btn" id="voiceBtn" onclick="toggleVoice()">🎤 Voice</button><button type="button" class="paste-btn photo-btn" id="photoBtn" onclick="photoNow()">📷 Photo</button><button type="button" class="ok-btn ok-inline" id="okBtn" onclick="addToPending()">✔ OK</button><input type="file" id="photoInput" accept="image/*" multiple style="display:none;" onchange="photoPicked(this)"></div>
             <div id="pasteBox" class="paste-box" style="display:none;">
                 <div class="paste-bar"><button type="button" class="ok-btn" id="pasteOk" onclick="addFromPaste()">✔ OK</button><button type="button" class="paste-close" onclick="closePaste()">✖ Close</button></div>
                 <div id="voiceStat" class="voice-stat"></div>
@@ -1948,6 +1962,7 @@ function startClockEngine() {
         let ch = ip.h; const cap = ch >= 12 ? "PM" : "AM"; ch = ch % 12 || 12;
         $("clkTime").innerText = pad(ch) + ":" + pad(ip.mi) + ":" + pad(ip.s) + " " + cap;
         $("clkDate").innerText = showDate(todayKey()) + " · " + weekday(todayKey());
+        $("hdrTime").innerText = $("clkTime").innerText; $("hdrDate").innerText = $("clkDate").innerText;
         if (currentUser && ip.s === 30 && (curPanel === "panelActivity" || curPanel === "panelDash")) { if (curPanel === "panelActivity") renderActivity(); else renderDash(); }
         if (currentUser && performance.now() - srvTry > 120000) syncTime();      // re-check the server time every 2 minutes
         if (currentUser) {
@@ -2202,12 +2217,14 @@ function navigateTo(id, mode, fromPop) {
     syncPresenceListener();
     updateNav(id);
     document.body.classList.toggle("onhome", id === "panelEntry" && roleK !== "main");
+    document.body.classList.toggle("hdrclk", roleK !== "main");      // time + date in the top bar on every screen (Main Admin keeps his clock bar with the lock button)
     if (!fromPop) { navDepth++; try { history.pushState({ p: id, m: mode || null, d: navDepth }, ""); } catch (e) {} }
     if (id !== "panelEntry") lastSaved = [];
     setupShiftSelect(id);
     const showInfo = ["panelEntry", "panelList", "panelWinners", "panelResult", "panelSettlement", "panelBonus"].includes(id);
     $("infoBar").style.display = showInfo ? "block" : "none";
-    $("dateChips").style.display = id === "panelEntry" ? "none" : "flex";      // Home: no Today/Tomorrow chips
+    if (id === "panelWinners" || id === "panelResult") { selDate = todayKey(); normalizeSel(); renderDateChips(); }
+    $("dateChips").style.display = (id === "panelEntry" || id === "panelWinners" || id === "panelResult") ? "none" : "flex";      // Home, Winners, Prizes: no Today/Tomorrow chips
     $("shiftWrap").style.display = ""; $("shiftWrap").style.visibility = id === "panelSettlement" ? "hidden" : "visible";
     showLockButton(roleK === "main");
     $("scopeWrap").style.display = (isPriv() && ["panelList", "panelWinners", "panelSettlement"].includes(id)) ? "" : "none";
@@ -3147,6 +3164,14 @@ function showPasteBox() {
         }, 60);
     });
 })();
+// while the paste box is open (paste / voice / photo), the number boxes (AB AC BC, Count, ALL) are hidden so the pasted list has more room; they come back when the box closes
+(function () {
+    var pb = document.getElementById("pasteBox"), blk = document.getElementById("entryInputBlock");
+    if (!pb || !blk) return;
+    var sync = function () { blk.classList.toggle("paste-open", pb.style.display !== "none"); };
+    try { new MutationObserver(sync).observe(pb, { attributes: true, attributeFilter: ["style"] }); } catch (e) {}
+    sync();
+})();
 function openPaste() {
     if (roleK === "main") return;
     if (blockGuard()) return;
@@ -3163,23 +3188,26 @@ function pasteNow() {
     const ta = $("pasteText");
     ta.value = "";
     try { $("pasteLines").innerHTML = ""; $("voiceStat").innerText = ""; } catch (e) {}
-    showPasteBox();
-    // the newest text on the phone's clipboard is put in the box by itself (needs https + the phone's permission); otherwise long-press -> Paste
-    if (navigator.clipboard && navigator.clipboard.readText) {
-        navigator.clipboard.readText().then(t => {
-            // New text = the clipboard is different from the text used at the last OK, or the app was left since then (same text copied again).
-            // (Before, this depended only on the app being "left", which some phones / the APK do not report, so auto paste stayed empty.)
-            if (t && t.trim() && (!window.dpStale || window.dpLeft || t !== window.dpClip)) {
-                ta.value = stripWaLines(t); window.dpStale = false; pasteLiveSoon();
-                try { $("voiceStat").innerText = ""; } catch (e) {}
-            } else if (t && t.trim()) {
-                try { $("voiceStat").innerText = "ℹ The clipboard still has the text that was already added. Copy the new numbers in WhatsApp, then tap Paste again."; } catch (e) {}
-            }
-        }).catch(() => {
-            try { $("voiceStat").innerText = "ℹ Auto paste is not allowed on this phone / app. Long-press the box below and tap Paste."; } catch (e) {}
-        });
-    }
-    // the keyboard is NOT opened here: tap the box (long-press -> Paste) only if the text did not come by itself
+    const boxMsg = m => { showPasteBox(); try { $("voiceStat").innerText = m; } catch (e) {} };
+    if (!(navigator.clipboard && navigator.clipboard.readText)) { showPasteBox(); return; }
+    // The newest text on the phone's clipboard goes STRAIGHT to the Pending List (no box shown).
+    // The box opens only when it is really needed: auto paste not allowed, nothing new on the clipboard, or lines that could not be read.
+    navigator.clipboard.readText().then(t => {
+        // New text = the clipboard is different from the text used at the last OK, or the app was left since then (same text copied again).
+        if (t && t.trim() && (!window.dpStale || window.dpLeft || t !== window.dpClip)) {
+            const v = stripWaLines(t);
+            if (!v.trim()) { boxMsg("ℹ Nothing to read in the copied text. Copy the numbers in WhatsApp, then tap Paste again."); return; }
+            ta.value = v; window.dpStale = false; window.dpClip = t;
+            addFromPaste();                                              // numbers -> Pending List; unreadable lines open the box by themselves
+            if ($("pasteBox").style.display === "none") ta.value = "";   // nothing left over (or the shift was locked): keep the hidden box empty
+        } else if (t && t.trim()) {
+            toast("The clipboard still has the text that was already added. Copy the new numbers in WhatsApp, then tap Paste again.");
+        } else {
+            boxMsg("ℹ The clipboard is empty. Copy the numbers in WhatsApp, then tap Paste again (or long-press the box below and tap Paste).");
+        }
+    }).catch(() => {
+        boxMsg("ℹ Auto paste is not allowed on this phone / app. Long-press the box below and tap Paste.");
+    });
 }
 function closePaste() { stopVoice(); $("pasteText").value = ""; $("pasteBox").style.display = "none"; try { pasteLiveSoon(); } catch (e) {} }
 // Paste box OK: numbers -> Pending List (not saved yet). Lines that could not be read stay in the box.
@@ -3771,7 +3799,7 @@ function renderWinners() {
             else {
                 const w = winnersFor(getEntries(selDate, sh.code, users), res);
                 tw += w.tw; tc += w.tc;
-                html += w.rows.length ? winnersHTML(w.rows, users.length > 1, false) + shiftTotBox(sh.label, w.tw, w.tc, sh.code) : '<div class="empty-note">No winners.</div>';
+                html += w.rows.length ? winnersHTML(w.rows, users.length > 1, false) : '<div class="empty-note">No winners.</div>';
             }
             html += `</div>`;
         });
@@ -4850,7 +4878,7 @@ async function runSearch() {
             else {
                 const w = winnersFor(getEntries(date, sc, users, src), res);
                 tw += w.tw; tc += w.tc;
-                out += w.rows.length ? winnersHTML(w.rows, users.length > 1) + shiftTotBox(shiftObj(sc).label, w.tw, w.tc, sc) : '<div class="empty-note">No winners.</div>';
+                out += w.rows.length ? winnersHTML(w.rows, users.length > 1) : '<div class="empty-note">No winners.</div>';
             }
             out += `</div>`;
         });
@@ -5251,6 +5279,37 @@ async function resetPasswordAction() {
 #appLock .al-link{margin-top:20px;background:none;border:none;color:#ffd54f;font-size:14px;text-decoration:underline}
 #appLock.shake .al-dots{animation:alshake .3s}
 @keyframes alshake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+/* ===== v61: Home = more free space (time in header, Shift + Save + Paste in one row); Winners/Prizes without date chips; lighter Winners text ===== */
+.hdr-clock { display: none; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; text-align: center; flex: 1 1 auto; min-width: 0; }
+.hdr-clock b { font-size: clamp(14px, 4.6vw, 19px); color: #fff; font-weight: 900; white-space: nowrap; letter-spacing: 0; }
+.hdr-clock small { font-size: clamp(9px, 2.9vw, 12px); color: #ffd54f; font-weight: 800; white-space: nowrap; }
+body.hdrclk .hdr-clock { display: flex; }
+body.hdrclk .header { padding: 6px 10px; background: linear-gradient(90deg, #0d1b4c, #4a148c); }
+body.hdrclk .header button { padding: 6px 10px; }
+body.hdrclk .clock-strip { display: none !important; }
+body.onhome #lockStatusLabel { display: none !important; }
+body.onhome .info-bar { padding: 5px 8px; }
+body.onhome .info-row { flex-wrap: nowrap; gap: 5px; justify-content: space-between; }
+body.onhome .info-row #shiftWrap { font-size: 12px; white-space: nowrap; }
+body.onhome .info-row #shiftSelect { width: 134px !important; max-width: 134px !important; font-size: 13px !important; padding: 6px 24px 6px 6px !important; text-overflow: clip; }
+body.onhome #saveEntryBtn { padding: 7px 6px !important; font-size: 12px !important; }
+body.onhome .clk-paste { display: block; position: static; margin: 0; flex: 0 0 auto; width: auto; height: 34px; padding: 0 8px; font-size: 12px; white-space: nowrap; border-width: 2px; }
+body.onhome #panelEntry { padding-top: 4px; }
+body.onhome .top-row { margin: 0 0 4px; }
+body.onhome .input-container { margin-bottom: 4px; }
+body.onhome .tab-btn { padding-top: 8px; padding-bottom: 8px; }
+#panelWinners { padding-top: 4px; }
+/* Winners List: lighter text (was very bold) */
+#winnersList .wc-row, #winnersList .wc-cols, #winnersList .wc-sum, #winnersList .wc-box .et, #winnersList .wc-num, #winnersList .wc-prize, #winnersList .wc-comm, #winnersList .wc-tot, #winnersList .wc-prz2, #winnersList .shhd, #winnersList .summary-box, #winnersList .summary-row, #winnersList .shift-banner { font-weight: 700; -webkit-text-stroke: 0 !important; }
+/* v62: time in the top bar on every screen, everything else moves up */
+.hdr-clock { flex: 0 0 auto; }
+body.hdrclk .hdr-left { flex: 0 1 auto; min-width: 0; }
+body.hdrclk .info-bar { padding: 5px 8px; }
+body.hdrclk .date-chips { margin-bottom: 4px; }
+body.hdrclk .screen-panel { padding-top: 4px; }
+/* v63: shift Total row colour in Winners lists; shift select shows the full time (AM/PM) */
+body .wcard.win .wc-sum { background: linear-gradient(90deg, #0d1b4c, #283593) !important; color: #ffd54f !important; border-top: 2px solid #ffd54f; }
 </style>
 <div id="appLock">
   <h2>🔐 Dream Pro</h2>
