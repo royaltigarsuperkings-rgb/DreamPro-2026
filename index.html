@@ -489,6 +489,8 @@ body.onhome #lockStatusLabel { font-size: 12px; white-space: nowrap; }
 .paste-btn:disabled { background: #444; color: #888; cursor: not-allowed; }
 #pasteBox { scroll-margin-top: 130px; }
 #entryInputBlock.paste-open #inputFields, #entryInputBlock.paste-open .top-row { display: none; }
+/* numbers added by the Paste button: hide 1D/2D/3D, number boxes, ALL, Voice, Photo, OK while they are in the Pending List */
+
 /* Paste button sits at the right end of the clock (Home only, not for the Main Admin) */
 .clk-paste { display: none; position: absolute; right: 6px; top: 50%; margin-top: -20px; width: 76px; height: 40px; background: linear-gradient(#00acc1, #00838f); color: #fff; border: 2px solid #fff; border-radius: 10px; font-size: 13px; font-weight: 900; line-height: 1.1; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,.45); padding: 0 2px; }
 .clk-paste:disabled { background: #444; color: #888; border-color: #888; cursor: not-allowed; }
@@ -3198,7 +3200,7 @@ function pasteNow() {
             const v = stripWaLines(t);
             if (!v.trim()) { boxMsg("ℹ Nothing to read in the copied text. Copy the numbers in WhatsApp, then tap Paste again."); return; }
             ta.value = v; window.dpStale = false; window.dpClip = t;
-            addFromPaste();                                              // numbers -> Pending List; unreadable lines open the box by themselves
+            addFromPaste(true);                                          // numbers -> Pending List; unreadable lines open the box by themselves
             if ($("pasteBox").style.display === "none") ta.value = "";   // nothing left over (or the shift was locked): keep the hidden box empty
         } else if (t && t.trim()) {
             toast("The clipboard still has the text that was already added. Copy the new numbers in WhatsApp, then tap Paste again.");
@@ -3211,7 +3213,7 @@ function pasteNow() {
 }
 function closePaste() { stopVoice(); $("pasteText").value = ""; $("pasteBox").style.display = "none"; try { pasteLiveSoon(); } catch (e) {} }
 // Paste box OK: numbers -> Pending List (not saved yet). Lines that could not be read stay in the box.
-function addFromPaste() {
+function addFromPaste(auto) {
     if (roleK === "main") return;
     if (timeGuard()) return;
     if (blockGuard()) return;
@@ -3231,7 +3233,7 @@ function addFromPaste() {
         const stamp = Date.now();
         let off = 0, gi = 0;
         parts.forEach(rows => {
-            rows.forEach((x, i) => pending.push({ pid: "p" + stamp + "_" + (gi++) + "_" + Math.random().toString(36).slice(2, 6), shift: shift, type: x.type, box: x.box, number: x.number, count: x.count, ts: stamp + off + i }));
+            rows.forEach((x, i) => pending.push({ pid: "p" + stamp + "_" + (gi++) + "_" + Math.random().toString(36).slice(2, 6), shift: shift, type: x.type, box: x.box, number: x.number, count: x.count, ts: stamp + off + i, ap: auto === true ? 1 : 0 }));
             if (rows.length) off += rows.length + 1;      // a gap of 2 in the stamp = a new block
         });
         savePending(); window.noKbAfterSave = true;
