@@ -491,6 +491,7 @@ body.onhome #lockStatusLabel { font-size: 12px; white-space: nowrap; }
 #entryInputBlock.paste-open #inputFields, #entryInputBlock.paste-open .top-row { display: none; }
 /* numbers added by the Paste button: 1D/2D/3D, number boxes, ALL, Voice, Photo, OK are hidden; they come back when the list is empty */
 #entryInputBlock.auto-pasted .top-row, #entryInputBlock.auto-pasted #inputFields, #entryInputBlock.auto-pasted .ok-row { display: none !important; }
+#entryInputBlock.auto-pasted #pendingRows { max-height: none !important; overflow-y: visible !important; }
 /* numbers added by the Paste button: hide 1D/2D/3D, number boxes, ALL, Voice, Photo, OK while they are in the Pending List; they come back when the list is empty */
 
 /* Paste button sits at the right end of the clock (Home only, not for the Main Admin) */
