@@ -489,10 +489,6 @@ body.onhome #lockStatusLabel { font-size: 12px; white-space: nowrap; }
 .paste-btn:disabled { background: #444; color: #888; cursor: not-allowed; }
 #pasteBox { scroll-margin-top: 130px; }
 #entryInputBlock.paste-open #inputFields, #entryInputBlock.paste-open .top-row { display: none; }
-/* numbers added by the Paste button: 1D/2D/3D, number boxes, ALL, Voice, Photo, OK are hidden; they come back when the list is empty */
-#entryInputBlock.auto-pasted .top-row, #entryInputBlock.auto-pasted #inputFields, #entryInputBlock.auto-pasted .ok-row { display: none !important; }
-#entryInputBlock.auto-pasted #pendingRows { max-height: none !important; overflow-y: visible !important; }
-/* numbers added by the Paste button: hide 1D/2D/3D, number boxes, ALL, Voice, Photo, OK while they are in the Pending List; they come back when the list is empty */
 
 /* Paste button sits at the right end of the clock (Home only, not for the Main Admin) */
 .clk-paste { display: none; position: absolute; right: 6px; top: 50%; margin-top: -20px; width: 76px; height: 40px; background: linear-gradient(#00acc1, #00838f); color: #fff; border: 2px solid #fff; border-radius: 10px; font-size: 13px; font-weight: 900; line-height: 1.1; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,.45); padding: 0 2px; }
@@ -798,10 +794,10 @@ html, body { overscroll-behavior: none; }
 .bhd.bs-DR8, .shhd.sh-DR8, .shhd.wsh-DR8, .shtot.sht-DR8 .st-h { background: linear-gradient(90deg, #4e342e, #a1887f); color: #fff; }
 .btot.bt-DR8 { background: #efebe9; border-top-color: #4e342e; }
 /* ===== v57: Winners List + banners use the same shift colours ===== */
-.shc-DR1 .wcard.win { border-color: #e65100; }
-.shc-DR1 .wcard.win .wc-head { background: linear-gradient(90deg, #e65100, #ffa726); }
-.shc-DR1 .wcard.win .wc-cols { background: #e65100; }
-.shc-DR1 .wcard.win .wc-num, .shc-DR1 .wcard.win .wc-tot { color: #e65100; }
+.shc-DR1 .wcard.win { border-color: #6a1b9a; }
+.shc-DR1 .wcard.win .wc-head { background: linear-gradient(90deg, #6a1b9a, #ab47bc); }
+.shc-DR1 .wcard.win .wc-cols { background: #6a1b9a; }
+.shc-DR1 .wcard.win .wc-num, .shc-DR1 .wcard.win .wc-tot { color: #4a148c; }
 .shc-DR1 .wcard.win .wc-sum { background: #fff0d9; color: #e65100; }
 .entry-list.shc-DR1 .summary-box.win-end { background: linear-gradient(90deg, #e65100, #ffa726); color: #fff; }
 .shift-banner.sb-DR1 { background: linear-gradient(90deg, #e65100, #ffa726); }
@@ -827,7 +823,7 @@ html, body { overscroll-behavior: none; }
 .entry-list.shc-DR8 .summary-box.win-end { background: linear-gradient(90deg, #4e342e, #a1887f); color: #fff; }
 .shift-banner.sb-DR8 { background: linear-gradient(90deg, #4e342e, #a1887f); }
 /* ===== v59: Winners card - amount in shift colour too, wrapper makes it work on every screen ===== */
-.shc-DR1 .wcard.win .wc-prize, .shc-DR1 .wcard.win .wc-box .et { color: #e65100; }
+.shc-DR1 .wcard.win .wc-prize, .shc-DR1 .wcard.win .wc-box .et { color: #6a1b9a; }
 .shc-LSK3 .wcard.win .wc-prize, .shc-LSK3 .wcard.win .wc-box .et { color: #0d47a1; }
 .shc-DR6 .wcard.win .wc-prize, .shc-DR6 .wcard.win .wc-box .et { color: #b71c1c; }
 .shc-DR8 .wcard.win .wc-prize, .shc-DR8 .wcard.win .wc-box .et { color: #4e342e; }
@@ -3203,7 +3199,7 @@ function pasteNow() {
             const v = stripWaLines(t);
             if (!v.trim()) { boxMsg("ℹ Nothing to read in the copied text. Copy the numbers in WhatsApp, then tap Paste again."); return; }
             ta.value = v; window.dpStale = false; window.dpClip = t;
-            addFromPaste(true);                                          // numbers -> Pending List; unreadable lines open the box by themselves
+            addFromPaste();                                              // numbers -> Pending List; unreadable lines open the box by themselves
             if ($("pasteBox").style.display === "none") ta.value = "";   // nothing left over (or the shift was locked): keep the hidden box empty
         } else if (t && t.trim()) {
             toast("The clipboard still has the text that was already added. Copy the new numbers in WhatsApp, then tap Paste again.");
@@ -3216,7 +3212,7 @@ function pasteNow() {
 }
 function closePaste() { stopVoice(); $("pasteText").value = ""; $("pasteBox").style.display = "none"; try { pasteLiveSoon(); } catch (e) {} }
 // Paste box OK: numbers -> Pending List (not saved yet). Lines that could not be read stay in the box.
-function addFromPaste(auto) {
+function addFromPaste() {
     if (roleK === "main") return;
     if (timeGuard()) return;
     if (blockGuard()) return;
@@ -3236,7 +3232,7 @@ function addFromPaste(auto) {
         const stamp = Date.now();
         let off = 0, gi = 0;
         parts.forEach(rows => {
-            rows.forEach((x, i) => pending.push({ pid: "p" + stamp + "_" + (gi++) + "_" + Math.random().toString(36).slice(2, 6), shift: shift, type: x.type, box: x.box, number: x.number, count: x.count, ts: stamp + off + i, ap: auto === true ? 1 : 0 }));
+            rows.forEach((x, i) => pending.push({ pid: "p" + stamp + "_" + (gi++) + "_" + Math.random().toString(36).slice(2, 6), shift: shift, type: x.type, box: x.box, number: x.number, count: x.count, ts: stamp + off + i }));
             if (rows.length) off += rows.length + 1;      // a gap of 2 in the stamp = a new block
         });
         savePending(); window.noKbAfterSave = true;
@@ -3289,15 +3285,26 @@ function pendTableHTML(list) {
     });
     return h + `</tbody></table></div>`;
 }
+// the Pending List fills the Home page down to the bottom menu (Home / Entries / Winners ...); the rest scrolls inside the list
+function fitPendingRows() {
+    try {
+        const r = $("pendingRows"), p = $("panelEntry"), nav = $("bottomNav");
+        if (!r || !p || !p.classList.contains("active") || !r.innerHTML) return;
+        r.style.maxHeight = "none";
+        const top0 = r.getBoundingClientRect().top + p.scrollTop;
+        const avail = window.innerHeight - (nav ? nav.offsetHeight : 60) - top0 - 12;
+        r.style.maxHeight = Math.max(150, Math.floor(avail)) + "px";
+    } catch (e) {}
+}
+window.addEventListener("resize", function () { setTimeout(fitPendingRows, 60); });
 function renderPending() {
     const box = $("pendingBox");
     if (!box) return;
     box.style.display = "block";
     const has = pending.length > 0;
-    try { const blk = $("entryInputBlock"), ap = pending.some(p => p.ap); if (blk) blk.classList.toggle("auto-pasted", ap); } catch (e) {}
     box.querySelector(".pend-head").style.display = has ? "" : "none";
     box.querySelector(".pend-actions").style.display = has ? "" : "none";
-    if (!has) { $("pendingRows").innerHTML = ""; return; }
+    if (!has) { $("pendingRows").innerHTML = ""; fitPendingRows(); return; }
     const ents = pending.map(pendEntry).sort((a, b) => b.ts - a.ts);
     $("pendTitle").innerText = "📋 Pending List · " + ents.length + " (not saved)";
     // every OK press is its own block: name, shift, date, time, its rows and its own total
@@ -3308,6 +3315,7 @@ function renderPending() {
             pendTableHTML(b) +
             `<div class="btot bt-${f.shift}"><span>Cnt <b>${bs.count}</b></span><span>Comm <b>${mny(bs.comm)}</b></span><span>Net <b>${mny(bs.net)}</b></span><span>Total <b>${mny(bs.total)}</b></span></div>`;
     }).join("");
+    fitPendingRows();
 }
 // Save Entry: everything in the Pending List is saved at once and goes to the Entry List
 const SAVE_CHUNK = 1;   // v101: one entry + its counter per request
@@ -5315,7 +5323,8 @@ body.hdrclk .info-bar { padding: 5px 8px; }
 body.hdrclk .date-chips { margin-bottom: 4px; }
 body.hdrclk .screen-panel { padding-top: 4px; }
 /* v63: shift Total row colour in Winners lists; shift select shows the full time (AM/PM) */
-body .wcard.win .wc-sum { background: linear-gradient(90deg, #0d1b4c, #283593) !important; color: #ffd54f !important; border-top: 2px solid #ffd54f; }
+body .wcard.win .wc-sum { background: linear-gradient(90deg, #fff59d, #ffee58) !important; color: #0a3d91 !important; border-top: 2px solid #ff8f00; font-size: 17px !important; font-weight: 900 !important; -webkit-text-stroke: .9px currentColor !important; text-shadow: none !important; }
+body .wcard.win .wc-sum > span:first-child { color: #4e342e !important; }
 </style>
 <div id="appLock">
   <h2>🔐 Dream Pro</h2>
