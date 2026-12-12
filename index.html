@@ -1126,6 +1126,38 @@ body.onhome .info-row #shiftSelect { max-width: 150px !important; width: 150px !
 .res-card[class*="rc-"] .res-line:nth-child(4) .res-val { color: #6a1b9a !important; }
 .res-card[class*="rc-"] .res-line:nth-child(5) .res-val { color: #00695c !important; }
 .res-card[class*="rc-"] .result-box-item:nth-child(n) { color: #111111 !important; }
+
+/* ===== 1 PM (DR1) Winners List = YELLOW ===== */
+.shc-DR1 .wcard.win { border-color: #f9a825 !important; }
+.shc-DR1 .wcard.win .wc-head { background: linear-gradient(90deg, #f9a825, #ffee58) !important; color: #3e2723 !important; }
+.shc-DR1 .wcard.win .wc-head .wc-prz, .shc-DR1 .wcard.win .wc-head .wc-prz.pz-10 { background: rgba(0,0,0,.15) !important; color: #3e2723 !important; }
+.shc-DR1 .wcard.win .wc-cols { background: #f9a825 !important; color: #3e2723 !important; }
+.shc-DR1 .wcard.win .wc-sum { background: #fff9c4 !important; color: #5d4037 !important; }
+.shc-DR1 .wcard.win .wc-prize, .shc-DR1 .wcard.win .wc-box .et { color: #6d4c00 !important; }
+.entry-list.shc-DR1 .summary-box.win-end { background: linear-gradient(90deg, #f9a825, #ffee58) !important; color: #3e2723 !important; }
+.shift-banner.sb-DR1 { background: linear-gradient(90deg, #f9a825, #ffee58) !important; color: #3e2723 !important; }
+.shhd.wsh-DR1 { background: linear-gradient(90deg, #f9a825, #ffee58) !important; color: #3e2723 !important; }
+
+/* ===== 1 PM (DR1) Winners List: rows WHITE again, readable dark numbers ===== */
+.shc-DR1 .wcard.win { background: #fff !important; border-color: #ffd600 !important; }
+.shc-DR1 .wcard.win .wc-row { background: #fff !important; color: #222 !important; border-bottom: 1px solid #e0e0e0 !important; }
+.shc-DR1 .wcard.win .wc-row:nth-child(even) { background: #fff !important; }
+.shc-DR1 .wcard.win .wc-num { color: #4a148c !important; }
+.shc-DR1 .wcard.win .wc-box, .shc-DR1 .wcard.win .wc-box .et { color: #555 !important; }
+.shc-DR1 .wcard.win .wc-prize { color: #1b5e20 !important; }
+.shc-DR1 .wcard.win .wc-comm { color: #bf360c !important; }
+.shc-DR1 .wcard.win .wc-tot { color: #0d47a1 !important; }
+
+/* ===== 1 PM (DR1): yellow boxes -> BLACK, text bright yellow ===== */
+.shc-DR1 .wcard.win .wc-head, .shc-DR1 .wcard.win .wc-cols, .shc-DR1 .wcard.win .wc-sum,
+.entry-list.shc-DR1 .summary-box.win-end, .shift-banner.sb-DR1, .shhd.wsh-DR1, .shhd.sh-DR1 { background: #000 !important; color: #ffea00 !important; }
+.shc-DR1 .wcard.win .wc-head .wc-prz, .shc-DR1 .wcard.win .wc-head .wc-prz.pz-10 { background: #ffd600 !important; color: #000 !important; }
+.shc-DR1 .wcard.win .wc-cols { border-bottom: 2px solid #ffd600 !important; }
+.shc-DR1 .wcard.win .wc-sum { border-top: 2px solid #ffd600 !important; }
+.shhd.wsh-DR1 { border: 2px solid #ffd600 !important; }
+
+/* 1 PM total row: all text white on black */
+.shc-DR1 .wcard.win .wc-sum, .shc-DR1 .wcard.win .wc-sum span { color: #fff !important; -webkit-text-fill-color: #fff !important; }
 </style>
 </head>
 <body>
@@ -3713,7 +3745,7 @@ function winnersHTML(rows, byUser, canDel) {
     const shc = rows.length ? rows[0].e.shift : "";
     return `<div class="shc-${shc}">` + groupWinners(rows).map(g => {
         const tw = g.rs.reduce((a, r) => a + r.w.win, 0), tc = g.rs.reduce((a, r) => a + r.w.comm, 0);
-        return `<div class="wcard win${canDel ? " hasx" : ""}"><div class="wc-head"><span>👤 ${esc(g.u.toUpperCase())}${roleTag(g.u)}</span><span class="wc-prz pz-10">🏆 ${g.rs.length} wins</span></div>` +
+        return `<div class="wcard win${canDel ? " hasx" : ""}"><div class="wc-head"><span>👤 ${esc(g.u.toUpperCase())}${roleTag(g.u)}${shc ? " · " + esc(shiftObj(shc).label) : ""}</span><span class="wc-prz pz-10">🏆 ${g.rs.length} wins</span></div>` +
             `<div class="wc-cols"><span>Prize</span><span>Number</span><span>Cnt</span><span>Amount</span><span>Comm</span><span>Total</span>${canDel ? '<span class="wc-x"></span>' : ""}</div>` +
             g.rs.map(r => winRowHTML(r, canDel)).join("") +
             `<div class="wc-sum"><span>Total</span><span></span><span>${g.rs.reduce((a, r) => a + r.e.count, 0)}</span><span>${m(tw)}</span><span>${m(tc)}</span><span>${m(tw + tc)}</span>${canDel ? '<span class="wc-x"></span>' : ""}</div></div>`;
@@ -3808,12 +3840,12 @@ function renderWinners() {
         let html = "", tw = 0, tc = 0;
         SHIFTS.forEach(sh => {
             const res = db.results[selDate + "|" + sh.code];
-            html += `<div class="shhd wsh-${sh.code}"><span>🏆 ${esc(sh.label)}</span></div><div class="srch-body shc-${sh.code}">`;
-            if (!res || !res.published) html += '<div class="empty-note">Result not published yet.</div>';
+            html += `<div class="srch-body shc-${sh.code}">`;
+            if (!res || !res.published) html += '<div class="empty-note">' + esc(sh.label) + ' - Result not published yet.</div>';
             else {
                 const w = winnersFor(getEntries(selDate, sh.code, users), res);
                 tw += w.tw; tc += w.tc;
-                html += w.rows.length ? winnersHTML(w.rows, users.length > 1, false) : '<div class="empty-note">No winners.</div>';
+                html += w.rows.length ? winnersHTML(w.rows, users.length > 1, false) : '<div class="empty-note">' + esc(sh.label) + ' - No winners.</div>';
             }
             html += `</div>`;
         });
