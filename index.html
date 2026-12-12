@@ -1200,6 +1200,8 @@ body.onhome .info-row #shiftSelect { max-width: 150px !important; width: 150px !
         <div class="date-chips" id="dateChips"></div>
         <div class="info-row">
             <span id="shiftWrap">Shift: <select id="shiftSelect" onchange="onShiftChange()"></select></span>
+            <span id="winShiftName"></span>
+            <span id="winInfo"><b id="winInfoTitle">🏆 Winners List</b><small id="winInfoDate"></small></span><button type="button" class="title-share" id="winShareBtn2" style="display:none;" onclick="shareData('winners')">📤</button>
             <button class="save-btn" id="saveEntryBtn" onclick="saveEntry()">💾 Save Entry</button>
             <button type="button" id="pasteBtn" class="clk-paste" onclick="pasteNow()">📋 Paste</button>
             <span class="lock-label" id="lockStatusLabel"></span>
@@ -2149,6 +2151,7 @@ function enterApp(user, role) {
     // Share: the Result can be shared by everyone; Entry List, Winners List and Settlement only by Main Admin / Main Sub Admin
     $("listShareBtn").style.display = isPriv() ? "inline-block" : "none";
     $("winShareBtn").style.display = isPriv() ? "inline-block" : "none";
+    $("winShareBtn2").style.display = isPriv() ? "inline-block" : "none";
     $("settleShareBtn").style.display = isPriv() ? "block" : "none";
     layoutMenu();
     lastLockSig = lockSig();
@@ -2250,6 +2253,10 @@ function navigateTo(id, mode, fromPop) {
     syncPresenceListener();
     updateNav(id);
     document.body.classList.toggle("onhome", id === "panelEntry" && roleK !== "main");
+    document.body.classList.toggle("onwin", (id === "panelWinners" && roleK !== "main") || (id === "panelList" && roleK !== "main" && !isPriv()));
+    document.body.classList.toggle("onlistc", id === "panelList");
+    document.body.classList.toggle("onpriv", isPriv());
+    if ($("winInfoTitle")) $("winInfoTitle").textContent = id === "panelList" ? "📝 Entry List" : "🏆 Winners List";
     document.body.classList.toggle("hdrclk", roleK !== "main");      // time + date in the top bar on every screen (Main Admin keeps his clock bar with the lock button)
     if (!fromPop) { navDepth++; try { history.pushState({ p: id, m: mode || null, d: navDepth }, ""); } catch (e) {} }
     if (id !== "panelEntry") lastSaved = [];
@@ -3631,7 +3638,7 @@ function entryTableHTML(list, canDel, withFoot, showNames) {
         h += `<div class="ugrp"><span>👤 ${esc(u.toUpperCase())}${roleTag(u)}</span><span class="ug-s">Cnt ${us.count} · Net ${money(us.net)}</span></div>`;
         batchesOf(ul).forEach(b => {
             const bs = sumEntries(b), f = b[0];
-            h += `<div class="bhd bs-${f.shift}"><span>👤 ${esc(u.toUpperCase())} · ${esc(shiftObj(f.shift).label)}</span><small>${showDate(f.date)} · ${esc(timeOf(f))}</small></div>` +
+            h += `<div class="bhd bs-${f.shift}"><span>🕐 ${esc(shiftObj(f.shift).label)}</span><small>${showDate(f.date)} · ${esc(timeOf(f))}</small></div>` +
                 tbl(b) +
                 `<div class="btot bt-${f.shift}"><span>Cnt <b>${bs.count}</b></span><span>Comm <b>${money(bs.comm)}</b></span><span>Net <b>${money(bs.net)}</b></span><span>Total <b>${money(bs.total)}</b></span></div>`;
         });
@@ -3799,6 +3806,8 @@ function bannerHTML(date, shift) {
     return `<span>🕐 ${esc(shiftLabel(shift))}</span><small>${showDate(date)} · ${weekday(date)}</small>`;
 }
 function renderEntryList() {
+    if ($("winInfoDate")) $("winInfoDate").textContent = showDate(selDate) + " · " + weekday(selDate);
+    if ($("winShiftName")) $("winShiftName").textContent = curShift() === "ALL" ? "" : shiftLabel(curShift());
     $("listBanner").innerHTML = bannerHTML(selDate, curShift());
     $("listBanner").className = "shift-banner" + (curShift() !== "ALL" ? " sb-" + curShift() : "");
     $("listSummary").style.display = "none";
@@ -3827,6 +3836,8 @@ function shiftTotBox(label, w, c, code) {
 function renderWinners() {
     const shift = curShift(), div = $("winnersList"), users = scopeUsers();
     $("winBanner").innerHTML = bannerHTML(selDate, shift);
+    $("winInfoDate").textContent = showDate(selDate) + " · " + weekday(selDate);
+    if ($("winShiftName")) $("winShiftName").textContent = curShift() === "ALL" ? "" : shiftLabel(curShift());
     $("winBanner").className = "shift-banner" + (shift !== "ALL" ? " sb-" + shift : "");
     div.className = "entry-list" + (shift !== "ALL" ? " shc-" + shift : "");
     const set = (w, c, t) => div.insertAdjacentHTML("beforeend", shift === "ALL" ?
@@ -5357,6 +5368,39 @@ body.hdrclk .screen-panel { padding-top: 4px; }
 /* v63: shift Total row colour in Winners lists; shift select shows the full time (AM/PM) */
 body .wcard.win .wc-sum { background: linear-gradient(90deg, #fff59d, #ffee58) !important; color: #0a3d91 !important; border-top: 2px solid #ff8f00; font-size: 17px !important; font-weight: 900 !important; -webkit-text-stroke: .9px currentColor !important; text-shadow: none !important; }
 body .wcard.win .wc-sum > span:first-child { color: #4e342e !important; }
+
+/* ===== Winners List (sub admin): small Shift box + title + date in ONE row, more room for the list ===== */
+#winInfo, #winShareBtn2 { display: none; }
+body.onwin .info-row { display: flex !important; flex-wrap: nowrap !important; align-items: center; gap: 6px; }
+body.onwin .info-bar { padding: 3px 8px !important; }
+body.onwin #shiftWrap { font-size: 12px; white-space: nowrap; flex: 0 0 auto; }
+body.onwin #shiftWrap select { width: 104px !important; max-width: 104px !important; font-size: 12px !important; padding: 3px 20px 3px 6px !important; background-size: 12px 12px, 100% 100% !important; }
+body.onwin #winInfo { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; line-height: 1.15; text-align: right; }
+body.onwin #winInfo b { color: #00e676; font-size: 14px; white-space: nowrap; }
+body.onwin #winInfo small { color: #fff; font-size: 11px; font-weight: 800; white-space: nowrap; }
+body.onwin #winShareBtn2 { display: inline-block; }
+body.onwin #panelWinners .entry-title, body.onwin #panelWinners #winBanner { display: none !important; }
+
+/* ===== lists reach down to the bottom menu (no black gap) ===== */
+#panelList, #panelWinners { padding: 4px 6px 62px !important; }
+#panelList .entry-section, #panelWinners .entry-section { min-height: 0; }
+body.onwin #panelList .entry-title, body.onwin #panelList #listBanner { display: none !important; }
+#winShareBtn2 { white-space: nowrap; }
+
+/* share icon only on Winners / Entry List, never on Home */
+body:not(.onwin) #winShareBtn2 { display: none !important; }
+/* Main Sub Admin: row 1 = Shift + View, row 2 = title + date + share (nothing overlaps) */
+body.onwin.onpriv .info-row { flex-wrap: wrap !important; row-gap: 3px; }
+body.onwin.onpriv #shiftWrap { order: 1; }
+body.onwin.onpriv #scopeWrap { order: 2; margin-left: auto; font-size: 12px; }
+body.onwin.onpriv #scopeWrap select { width: 84px !important; max-width: 84px !important; font-size: 12px !important; padding: 3px 20px 3px 6px !important; }
+body.onwin.onpriv #winInfo { order: 3; flex: 1 1 0; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
+body.onwin.onpriv #winShareBtn2 { order: 4; flex: 0 0 auto; }
+
+/* selected shift name sits in the empty centre of the top row */
+#winShiftName { display: none; }
+body.onwin:not(.onpriv) #winShiftName { display: block; flex: 1 1 auto; text-align: center; font-weight: 900; font-size: 15px; color: #ffd54f; white-space: nowrap; min-width: 0; }
+body.onwin:not(.onpriv) #winInfo { flex: 0 0 auto; }
 </style>
 <div id="appLock">
   <h2>🔐 Dream Pro</h2>
